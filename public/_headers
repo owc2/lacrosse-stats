@@ -5,3 +5,8 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
 /sw.js
   Cache-Control: no-cache
+
+/version.json
+  Cache-Control: no-store
+/lacrosse/version.json
+  Cache-Control: no-store

@@ -4,7 +4,7 @@
   "pages_build_output_dir": "dist",
   "compatibility_date": "2026-10-14",
   "compatibility_flags": ["nodejs_compat"],
-  "vars": { "APP_ORIGIN": "https://avenyx.xyz" },
+  "vars": { "APP_ORIGIN": "https://avenyx.xyz", "NODE_VERSION": "24" },
   "d1_databases": [
     {
       "binding": "DB",

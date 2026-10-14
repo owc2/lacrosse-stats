@@ -29,5 +29,5 @@ const secret = await new SignJWT({})
   .sign(key);
 await writeFile(".apple-client-secret", secret + "\n", { mode: 0o600 });
 console.log(
-  "Client secret written to ignored .apple-client-secret. Upload it with wrangler secret put; rotate within 90 days.",
+  "Client secret written to ignored .apple-client-secret. Upload it with wrangler pages secret put --project-name lacrosse-stats; rotate within 90 days.",
 );
