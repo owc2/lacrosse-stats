@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { aggregate, eventSchema, type Play } from "../src/model";
 import { demoData } from "../src/demo";
 import { exportRows } from "../src/export";
-import { dataSchema } from "../worker/validation";
+import { dataSchema } from "../server/validation";
 describe("stat tracking integrity", () => {
   it("keeps defense out of offensive shooting and counts goal/save as on target", () => {
     const d = demoData(),

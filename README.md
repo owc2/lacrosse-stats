@@ -1,209 +1,105 @@
 # Lacrosse Stats
 
-A local-first, touch-friendly lacrosse tracker, **live at https://avenyx.xyz/lacrosse/**.
+Live: **https://avenyx.xyz/lacrosse/**  
+Source: **https://github.com/owc2/lacrosse-stats** (private)
 
-Deployment is complete; no DNS changes or further setup are needed. See [DEPLOYMENT.md](DEPLOYMENT.md) for the live resources and verification report. The guide below explains rebuilding or recreating the deployment.
+React, Vite, TypeScript, Tailwind, Cloudflare Pages Functions, and D1. The front end and API deploy together from GitHub. Tracking is free and local-first; account sign-in is required for spreadsheet downloads. One game is free per account, then Pro is USD $20/month once Stripe is configured. Stripe remains disabled by request. Google/Apple integrations are implemented but await provider credentials.
 
-React + Vite + TypeScript + Tailwind; Cloudflare Pages hosts static files, a narrowly routed Worker proxies those files and handles the D1 API. Tracking is free; spreadsheet downloads require an account. Each account gets one free game, then Pro costs $20/month. Stripe is currently deferred. See [ACCOUNT_SETUP.md](ACCOUNT_SETUP.md) for account, provider, billing, and GitHub deployment setup. Each browser has a random private workspace key; the server stores its SHA-256 namespace. Offense and defense are tracked separately. Local video is never uploaded.
+## How updates reach the website
 
-## Run it locally
+1. Edit code in GitHub or locally.
+2. Push or merge to **main**.
+3. Cloudflare's native Git connection runs **npm run build** and publishes **dist plus functions** to the existing `lacrosse-stats` project.
+4. The existing path router serves the new deployment at **avenyx.xyz/lacrosse/**.
 
-Install Node.js 22 or newer, open Terminal in this folder, then:
+**App and API changes update together. No GitHub Cloudflare API token is needed.** GitHub Actions verifies the code and account/export enforcement; it no longer performs a competing deployment. Check Cloudflare's deployment status for publication success. Failed builds keep the previous working deployment live.
+
+The Cloudflare settings are: repository `owc2/lacrosse-stats`, production branch `main`, automatic deployments enabled, build command `npm run build`, output `dist`, root directory blank, Node.js 24. The checked-in Pages config binds the same existing D1 database under `DB`.
+
+Compare `https://avenyx.xyz/lacrosse/version.json` and `https://avenyx.xyz/lacrosse/api/health`: both identify the deployed Git commit, confirming front-end/API consistency.
+
+## Local development
+
+Use Node.js 24:
 
 ```sh
 npm ci
-npm run dev
-```
-
-Open http://localhost:5173/lacrosse/. The complete tracker works without Cloudflare; events save to localStorage. To run the API too, open a second terminal:
-
-```sh
+cp .dev.vars.example .dev.vars
+npm run build
 npm run db:local
 npm run api:dev
 ```
 
-Vite forwards `/lacrosse/api` to the local Worker on port 8787. Local database commands do not change production data.
-
-## How to use it
-
-1. Choose **Start a game**, create a team, and add players with jersey, name, and position.
-2. Enter the opponent, date, and location. Optional opponent jerseys are comma-separated.
-3. Select your player (your defender for defensive events). Select offense/defense and the event type.
-4. Shot: tap the field, tap the goal, and tap a result. Shot type and situation retain your previous choice; change them before the result tap. With these defaults, repeat shots take three taps. Dodge/pick: tap the field to save immediately. Set optional beat-defender outcome before a dodge tap.
-5. Update the period and clock manually. A local video captures its current time when you tap the field. Click timeline events with video timestamps to seek; the pencil edits the event regardless of whether a video is loaded.
-6. **Insights** shows filtered totals, player stats, field/heat maps, and goal placement. Exports use the selected game or full season, independent of map/player/side filters. XLSX contains Players, Events, Games. CSV lets you choose one of those sheets.
-7. **Playbook** defines the conventions, field orientation, coordinates, and results.
-8. Save a JSON device backup from the setup screen to move or restore the entire workspace. This includes its private key; do not share it publicly. Restore intentionally replaces the current device data.
-
-Keyboard: **S** shot, **D** dodge, **P** pick, **U** undo, **Escape** clear draft. On a focused field/goal diagram, arrow keys move the cursor and Enter/Space selects. Inputs and dialogs do not trigger global shortcuts. Dialogs use native focus containment and Escape dismissal.
-
-## Cloudflare deployment, step by step
-
-The checked-in `wrangler.jsonc` has this account's D1 binding and only the two lacrosse routes. If deploying in another account, replace `account_id`, `database_id`, and `zone_name` first. Do not copy another account's IDs.
-
-### 1. Sign in
-
-In Terminal, inside this folder:
+The last command starts the complete Pages app/API on port 8787. For front-end hot reload, open another terminal and run `npm run dev`, then visit http://localhost:5173/lacrosse/. Vite proxies the API to port 8787. Local D1 operations do not modify production.
 
 ```sh
-npm ci
-npx wrangler login
-npx wrangler whoami
-```
-
-A browser opens. Sign in to the Cloudflare account that owns **avenyx.xyz**, authorize Wrangler, then return to Terminal. `whoami` should show that account. If several accounts appear, set the intended `account_id` in `wrangler.jsonc`.
-
-### 2. Create the Pages project (only once)
-
-```sh
-npx wrangler pages project create lacrosse-stats --production-branch main --force
-```
-
-This project's pinned Wrangler version delegates Pages to Workers unless `--force` is used; the flag keeps the previous/direct Pages deployment path. Use `--force` only on this first project creation. Once the Pages project exists, subsequent deploy commands run directly against Pages without it. Check the project's pinned CLI help if upgrading Wrangler.
-
-For dashboard creation, open **Workers & Pages → Create application → Pages → Direct Upload / Upload assets**, name it `lacrosse-stats`, and upload the built `dist` folder. The CLI method is recommended for this repository. Direct Upload receives prebuilt files, so there are no dashboard build settings to fill in.
-
-If you instead create a **new Git-integrated Pages project**, choose Vite (or None), set **Build command: `npm run build`**, **Build output directory: `dist`**, **Root directory: this repository's root**, and **Node version: 22 or newer**. Direct Upload projects cannot later switch to Git integration without a new project. The Worker/API still deploys separately.
-
-### 3. Create D1 (only once)
-
-```sh
-npx wrangler d1 create lacrosse-stats
-```
-
-Copy the returned database UUID into `wrangler.jsonc → d1_databases[0].database_id`. Keep **binding `DB`** and **database_name `lacrosse-stats`**. Do not create another database if the project already has one.
-
-```sh
-npx wrangler types worker/env.d.ts --include-runtime false
-npx wrangler d1 migrations apply lacrosse-stats --remote
-```
-
-The migration creates teams, players, games, events, and indexes. `--remote` means the deployed database. Omit it/use `--local` only for development.
-
-D1 is bound to **the Worker**, not to Pages. In the dashboard, inspect **Workers & Pages → lacrosse-router → Settings → Bindings**: D1 binding name must be `DB` and the database must be `lacrosse-stats`. Manage this through the checked-in config so later deploys do not overwrite dashboard-only changes.
-
-### 4. Build and publish the static front end
-
-```sh
-npm run build
-npx wrangler pages deploy dist --project-name lacrosse-stats --branch main
-```
-
-Wrangler prints the actual production Pages address. If it differs from `https://lacrosse-stats.pages.dev`, put that origin (without `/lacrosse`) in `wrangler.jsonc → vars.PAGES_ORIGIN`.
-
-Test the Pages front end at `https://YOUR-PAGES-HOST/lacrosse/`. Direct Pages preview has local saving but no API; cloud sync works through the routed Worker domain.
-
-`public/_redirects` maps `/lacrosse/assets/*` to the built assets, `/lacrosse/sw.js` to the service worker, and app URLs to `index.html`. Vite's base is `/lacrosse/`. App navigation uses hash routes, so landing remains `/lacrosse/` and views are `/lacrosse/#tracker`, `#dashboard`, `#setup`, `#dictionary`.
-
-### 5. Publish the Worker and its two routes
-
-```sh
-npx wrangler deploy --dry-run
-npm run deploy:worker
-```
-
-The config adds only:
-
-- `avenyx.xyz/lacrosse` (redirects to the trailing-slash URL)
-- `avenyx.xyz/lacrosse/*` (front end plus API)
-
-Do **not** add `avenyx.xyz/*`, change the root site's custom domain, or point the apex DNS record to the new Pages project. Pages custom domains bind a hostname, while this app needs a path. The Worker routes preserve all other paths, including the existing `/dispatch` Worker.
-
-If setting routes manually: **Workers & Pages → lacrosse-router → Settings → Domains & Routes → Add → Route**. Choose zone `avenyx.xyz` and add the two patterns above, both assigned to `lacrosse-router`. These are already in Wrangler config; CLI deployment should create them automatically.
-
-### 6. DNS: ordinarily nothing to change
-
-The domain is already active in Cloudflare and currently responds through Cloudflare. Leave its current apex A/AAAA/CNAME values intact. Worker routes require the hostname to use a **proxied** DNS record (orange cloud). If needed, open **avenyx.xyz → DNS → Records**, find the existing apex record, and turn on **Proxy status: Proxied** without changing its target. If it is already orange, do nothing. No `/lacrosse` DNS record exists or is needed; DNS operates on hostnames.
-
-### 7. Verify
-
-Open:
-
-- https://avenyx.xyz/ — existing site must remain intact.
-- https://avenyx.xyz/lacrosse — redirects to `/lacrosse/`.
-- https://avenyx.xyz/lacrosse/ — app landing.
-- https://avenyx.xyz/lacrosse/api/health — `{"ok":true}`.
-
-Create a real team/game, log an event, and check **Saved locally & in cloud** in the footer. Reload and ensure the event remains. Open DevTools Network if sync fails; the app keeps local changes and retries when online and every 30 seconds. In Cloudflare, Worker logs identify API failures; D1 table rows contain the hashed workspace namespace.
-
-For updates: rebuild and run the Pages publish command and Worker deploy command. For rollback: roll back the Pages deployment and Worker deployment separately in their dashboard deployment histories. Rolling back code does not restore D1 data. Do not run database-delete commands.
-
-Official references: [Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), [Pages redirects](https://developers.cloudflare.com/pages/configuration/redirects/), [Worker path routes](https://developers.cloudflare.com/workers/configuration/routing/routes/), [D1 setup](https://developers.cloudflare.com/d1/get-started/).
-
-## Data and limits
-
-- localStorage is the primary immediate save. If browser storage is unavailable or full, the UI reports an error instead of claiming the event saved. Browser storage can be cleared by the user or OS: use device backups and spreadsheet exports.
-- D1 stores normalized relational rows, with a namespace per workspace. PUT sync atomically replaces that workspace snapshot, including deletions/undo. The schema validates coordinates, enums, required shot properties, duplicate IDs, and relationships. Data is sent using bound SQL parameters in bounded chunks.
-- Sync is intended for **one active device/tab per workspace**. Restoring a backup in another device transfers the workspace; concurrently editing that same workspace uses last successful snapshot wins. No collaborative conflict resolution is claimed. Different browser workspaces remain separate.
-- Spreadsheet downloads require an account. First export links the workspace to its account; later cloud operations require that account’s session. Anonymous tracking uses a private workspace capability. The free-game entitlement and subscriptions are stored server-side. The earlier unauthenticated workspace boundary has been extended with ownership authorization.
-- The original workspace-only data layer remains local-first. There is no endpoint listing workspaces. Use Cloudflare WAF/rate limiting for public deployments that attract abuse.
-- API snapshot bounds: 8 MB request, 100 teams, 3,000 players, 500 games, 20,000 events. Large snapshots or full browser storage require exports/archiving; a future incremental IndexedDB/outbox adapter can remove these v1 constraints. `src/store.ts` is the data layer boundary.
-- Offline revisits work after a successful online load has cached the shell and assets. The service worker only handles this app's scope, never API calls or video. XLSX/CSV are generated by the protected API and require an online session; exports are not available offline. Local video selection must be repeated after reload because the browser does not retain file access.
-- The field is a clean tagging diagram, not a rules-specific dimensioned survey. Normalize attack direction to the right goal; goal x/y describes a clamped point on the face for miss/post outcomes.
-- Local video is memory-referenced with an object URL that is revoked when closed/replaced. No upload or remote video provider integration.
-- Formula-looking strings in exports are escaped to avoid spreadsheet formula execution. SheetJS is pinned from its official CDN rather than the stale npm `xlsx` release.
-
-## Source code, file by file
-
-| File                                                                                | Purpose                                                                     |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `src/main.tsx`                                                                      | Entry point, error boundary, service-worker registration                    |
-| `src/App.tsx`                                                                       | Landing, frosted navigation, app view routing, demo lifecycle               |
-| `src/styles.css`                                                                    | Tailwind import, design tokens, responsive light/dark styling               |
-| `src/model.ts`                                                                      | Types, validation schemas, per-player aggregation                           |
-| `src/store.ts`                                                                      | Local persistence, retry sync, backup/restore adapter                       |
-| `src/demo.ts`                                                                       | Clearly labeled example roster and events                                   |
-| `src/components/Setup.tsx`                                                          | Team, roster, opponent, and game setup                                      |
-| `src/components/Tracker.tsx`                                                        | Event workflow, shortcuts, video, undo, editable timeline                   |
-| `src/components/Diagram.tsx`                                                        | Interactive accessible SVG field and goal, maps/heatmap                     |
-| `src/components/Dashboard.tsx`                                                      | Filters, totals, player table, maps, exports                                |
-| `src/components/Dictionary.tsx`                                                     | Definitions and tagging conventions                                         |
-| `src/components/Backup.tsx`                                                         | JSON device backup and restoration                                          |
-| `src/export.ts`                                                                     | Protected API downloads, shared raw rows and summaries                      |
-| `worker/index.ts`                                                                   | Scoped Pages proxy, private workspace boundary, validated D1 API            |
-| `worker/validation.ts`                                                              | Snapshot bounds and referential-integrity checks                            |
-| `worker/env.d.ts`                                                                   | Wrangler-generated binding types                                            |
-| `migrations/0001_initial.sql`                                                       | D1 relational schema and indexes                                            |
-| `public/sw.js`                                                                      | Offline app shell/assets cache, restricted scope                            |
-| `public/_headers`                                                                   | CSP and security/cache headers                                              |
-| `public/_redirects`                                                                 | Pages subpath asset and app rewrites                                        |
-| `vite.config.ts`                                                                    | `/lacrosse/` base, React, Tailwind, local API proxy                         |
-| `wrangler.jsonc`                                                                    | Worker, D1 binding, Pages origin, two scoped domain routes                  |
-| `tests/stats.test.ts`                                                               | Aggregation, coordinate validation, references, export scope                |
-| `tests/browser.mjs`                                                                 | Desktop/tablet/phone workflow and export verification                       |
-| `tests/api.mjs`                                                                     | Local D1 round-trip, isolation, errors, deletion                            |
-| `tests/accessibility.mjs`, `tests/video.mjs`, `tests/storage.mjs`, `tests/live.mjs` | Theme/accessibility audits, local video behavior, live/offline verification |
-| `package.json`, `package-lock.json`                                                 | Scripts and reproducible dependencies                                       |
-
-## Verification
-
-```sh
-npm run build
 npm test
-npm audit
-npx wrangler deploy --dry-run
-```
-
-For browser tests, start `npm run dev`, then in another terminal:
-
-```sh
-npx playwright install chromium
+npm run test:paywall
 npm run test:browser
 npm run test:a11y
 npm run test:video
 npm run test:storage
 ```
 
-For API tests, run `npm run db:local`, then start `npm run api:dev`, then `node tests/api.mjs` in another terminal. Test screenshots and an exported workbook appear in ignored `test-results/`.
+Browser tests need `npx playwright install chromium` and the Vite server running. Paywall tests need the local Pages API running. Build metadata is generated automatically; generated files and local secrets are ignored by Git.
 
-## Recommended next features
+## Using the app
 
-1. Email verification/password reset, provider account linking, team sharing, roles, and audit history.
-2. Incremental IndexedDB sync, optimistic revisions, and conflict resolution for several taggers.
-3. Hudl/Veo video import links and shared review playlists, subject to provider APIs and licensing.
-4. Automation hooks/webhooks for game completion, spreadsheet delivery, and coaching dashboards.
-5. Ground balls, turnovers, assists, faceoffs, clears, goalie saves, and rules-specific field presets.
+Create a team and roster, then enter the opponent, game date, location, and optional opponent jerseys. Select your player (your defender on defense), period, and clock.
 
-## Account and billing source
+- Shot: choose field location, goal placement, shot type, and result. Tapping the result saves; type/situation remain selected to reduce repeat taps.
+- Dodge/pick: tap the field to save. Set optional beat-defender outcome before a dodge tap.
+- Shortcuts: S shot, D dodge, P pick, U undo, Escape clear. On field/goal diagrams, arrows move the keyboard cursor and Enter/Space selects.
+- Load a local video to record its current time when tapping the field; click a timeline event to seek. Video is never uploaded.
+- Insights: game/player/type/result filters, offense/defense totals, field/heat maps, goal placement, player stats.
+- Exports: sign in, select one game for the free allowance, then download XLSX or CSV. XLSX includes Players, Events, Games. Repeat downloads of that game are allowed. Another game or a multi-game full-season export requires Pro. The API enforces the allowance atomically in D1.
+- Playbook: shared tagging definitions, field orientation, and coordinate conventions.
+- Setup: JSON device backup/restore. Keep backups private; restoration replaces this device's data.
 
-`src/account.ts` and `src/components/Account.tsx` manage sessions and the account/Pro dialog. `worker/auth.ts` provides account and social sign-in; `worker/exports.ts` enforces downloads; `worker/billing.ts` implements Stripe Checkout, signed webhooks, and the billing portal. `migrations/0002_accounts_billing.sql` adds account, session, entitlement, and subscription tables. `.github/workflows/deploy.yml` connects GitHub pushes to the current Pages project and Worker after the deployment token is configured. See [ACCOUNT_SETUP.md](ACCOUNT_SETUP.md).
+## Hosting and database
+
+`wrangler.jsonc` is **only the Pages configuration**: output directory, compatibility flags, public origin, and D1 binding. `functions/lacrosse/api/[[path]].ts` dispatches to the API in `server/`. `_routes.json` invokes Functions only for API paths; static assets remain static.
+
+`wrangler.router.jsonc` is **only the path-routing Worker configuration**. The tiny `router/index.ts` forwards `/lacrosse` and `/lacrosse/*` to Pages, leaving the root site and `/dispatch` unchanged. It has no D1 or application logic. No DNS changes are required. Do not attach the apex domain directly to Pages or create a catch-all `avenyx.xyz/*` Worker route.
+
+The existing D1 database and schema migrations have been preserved. Existing accounts, sessions, game records, and free-game entitlements remain compatible. When adding new SQL migrations, apply them before code that depends on them:
+
+```sh
+npx wrangler login
+npx wrangler d1 migrations apply lacrosse-stats --remote
+```
+
+Ordinary UI/API changes deploy via GitHub automatically. Rare router/infrastructure changes can be published with `npm run deploy:router`. A manual full Pages deploy is `npm run deploy:pages`; it includes Functions too. Normal development should use Git-based publishing rather than creating competing manual deployments.
+
+For Stripe and Google/Apple setup, see [ACCOUNT_SETUP.md](ACCOUNT_SETUP.md). **Secrets now belong to the Pages project**, using `wrangler pages secret put NAME --project-name lacrosse-stats`, not the routing Worker. Configure Production secrets and redeploy after changes. Do not commit credentials or use `VITE_` variables for them.
+
+## Source files
+
+| Area                      | Files                                                                 |
+| ------------------------- | --------------------------------------------------------------------- |
+| UI                        | `src/App.tsx`, `src/styles.css`, `src/components/`                    |
+| Local persistence         | `src/store.ts`, `src/model.ts`, `src/demo.ts`                         |
+| Account UI                | `src/account.ts`, `src/components/Account.tsx`                        |
+| Export rows/API downloads | `src/export.ts`, `server/exports.ts`                                  |
+| Pages API entry           | `functions/lacrosse/api/[[path]].ts`, `server/index.ts`               |
+| Authentication/billing    | `server/auth.ts`, `server/billing.ts`                                 |
+| Validation/body limits    | `server/validation.ts`, `server/body.ts`                              |
+| D1 SQL                    | `migrations/0001_initial.sql`, `migrations/0002_accounts_billing.sql` |
+| Pages config              | `wrangler.jsonc`, `public/_routes.json`, `_redirects`, `_headers`     |
+| Path router               | `router/index.ts`, `wrangler.router.jsonc`                            |
+| Offline shell             | `public/sw.js`                                                        |
+| Version metadata          | `scripts/build-meta.mjs`                                              |
+| Checks                    | `tests/`, `.github/workflows/deploy.yml`                              |
+| Types                     | Wrangler-generated `server/env.d.ts`, `router/env.d.ts`               |
+
+## Practical limits
+
+Data saves locally first and retries cloud sync when online. Offline revisits require an earlier successful online load. Spreadsheet downloads require a connection and session. Video files must be selected again after reload. Back up important data; browser storage can be cleared by the user or OS.
+
+Use one active device per workspace: snapshot sync is last-write-wins, not multi-user conflict resolution. A workspace is linked to its account at first export; later cloud access requires its owner's session. Signing out leaves local data on the device. Email verification/password-reset delivery and provider account linking remain future work.
+
+Snapshot bounds are 8 MB, 100 teams, 3,000 players, 500 games, 20,000 events. Field coordinates are normalized 0–1 with attack to the right; goal placement is viewed by the shooter. Shots on goal = goals + saves. Defense is separate from offensive production. The Playbook documents all conventions.
+
+Recommended next: email verification/password reset, team sharing and roles, incremental conflict-aware sync, Hudl/Veo video integrations, and coaching/webhook automation.
+
+Official references: [Pages Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/), [Pages Functions routing](https://developers.cloudflare.com/pages/functions/routing/), [Pages configuration and bindings](https://developers.cloudflare.com/pages/functions/wrangler-configuration/).

@@ -1,3 +1,4 @@
+import { BUILD_SHA } from "./build-meta";
 import { PayloadTooLarge } from "./body";
 import { authRoute, userFor, respond } from "./auth";
 import { billingRoute } from "./billing";
@@ -77,16 +78,8 @@ async function authorizeWorkspace(request: Request) {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/lacrosse")
-      return Response.redirect(`${url.origin}/lacrosse/${url.search}`, 308);
-    if (!url.pathname.startsWith("/lacrosse/"))
+    if (!url.pathname.startsWith("/lacrosse/api/"))
       return new Response("Not found", { status: 404 });
-    if (!url.pathname.startsWith("/lacrosse/api/")) {
-      if (!["GET", "HEAD"].includes(request.method))
-        return new Response("Method not allowed", { status: 405 });
-      const target = new URL(url.pathname + url.search, env.PAGES_ORIGIN);
-      return fetch(new Request(target, request), { redirect: "manual" });
-    }
     try {
       const origin = request.headers.get("Origin");
       if (
@@ -107,7 +100,12 @@ export default {
           return respond({ error: "Workspace key required" }, 401);
         return await protectedExport(request, env, workspace);
       }
-      if (url.pathname === "/lacrosse/api/health") return json({ ok: true });
+      if (url.pathname === "/lacrosse/api/health")
+        return json({
+          ok: true,
+          version: BUILD_SHA,
+          runtime: "pages-functions",
+        });
       if (url.pathname !== "/lacrosse/api/sync")
         return json({ error: "Not found" }, 404);
       const workspace = await authorizeWorkspace(request);
@@ -187,7 +185,7 @@ export default {
         );
       });
       await env.DB.batch([...deletes, ...inserts]);
-      return json({ ok: true });
+      return json({ ok: true, version: BUILD_SHA, runtime: "pages-functions" });
     } catch (error) {
       if (error instanceof PayloadTooLarge)
         return respond({ error: "Payload too large" }, 413);

@@ -16,28 +16,21 @@
 
 Repository: https://github.com/owc2/lacrosse-stats (private).
 
-The existing Pages project uses Direct Upload. GitHub Actions is Cloudflare's supported way to deploy such projects from a repository. This keeps the working Pages project, D1 database, and `/lacrosse` routes intact. `.github/workflows/deploy.yml` builds/tests every PR, and publishes `main` pushes to the same Pages project and Worker. The production environment points to https://avenyx.xyz/lacrosse/.
+Cloudflare Pages is connected directly to this repository. A push or merge to `main` builds the front end and Pages Functions API together. No GitHub Cloudflare deployment token is required. GitHub Actions runs verification only; Cloudflare performs publishing.
 
-### One-time token setup
+Confirmed settings:
 
-1. Open the Cloudflare dashboard and select the account that owns avenyx.xyz.
-2. Open **Manage Account → Account API Tokens**, or **My Profile → API Tokens** if using a user token. Choose **Create Token → Custom token**.
-3. Name it `lacrosse-github-deploy`.
-4. Give it these permissions, scoped to the existing account and the avenyx.xyz zone:
-   - Account → **Cloudflare Pages → Edit**
-   - Account → **Workers Scripts → Edit**
-   - Account → **D1 → Edit**
-   - Zone → **Workers Routes → Edit**
-   - Zone → **Zone → Read**
-5. Create the token and copy it. Do not commit it or paste it in chat.
-6. Open https://github.com/owc2/lacrosse-stats/settings/secrets/actions → **New repository secret**.
-7. Name it **CLOUDFLARE_API_TOKEN**, paste the token as its value, and save. The account ID is already saved as the repository variable **CLOUDFLARE_ACCOUNT_ID**.
-8. Open the repository's **Actions → Verify and deploy lacrosse → Run workflow**, choose `main`, then run. A successful `deploy` job publishes to the existing host.
-9. Subsequent pushes to `main` deploy automatically. PRs run checks without deploying.
+- Repository: `owc2/lacrosse-stats`
+- Production branch: `main`; automatic deployments enabled
+- Build command: `npm run build`
+- Build output: `dist`; root directory blank
+- Node.js: 24
+- D1 binding: `DB`, defined in `wrangler.jsonc`, targeting the existing database
+- Public origin: `https://avenyx.xyz`
 
-Alternatively, after creating the token, run `sh scripts/setup-deploy-token.sh` locally. It accepts the token with hidden input, stores it as an encrypted GitHub secret, then starts the workflow. You need `gh auth login` first if GitHub CLI is not signed in.
+Watch Cloudflare → lacrosse-stats → Deployments after a push. The deployment must show Success. `/lacrosse/version.json` and `/lacrosse/api/health` identify the same Git commit. Preview branches do not replace production. Production account/OAuth operations use the configured public origin.
 
-Without that secret, the workflow clearly fails its credential check; it does not silently claim to deploy. Manual deployment remains available with `npx wrangler login`, `npm run deploy:worker`, and `npm run deploy:pages`.
+The small `lacrosse-router` Worker forwards `/lacrosse` traffic to Pages. It contains no account, payment, stat, or export logic and normally never changes. Infrastructure-only router changes use `npm run deploy:router`. New D1 schema migrations require `npx wrangler d1 migrations apply lacrosse-stats --remote` before deploying code that depends on them. Ordinary app/API edits need only a push to `main`.
 
 ## Add Stripe later
 
@@ -46,7 +39,7 @@ Without that secret, the workflow clearly fails its credential check; it does no
 3. In Stripe **Developers → API keys** (or Workbench API keys), get the appropriate secret key. In this project's terminal run:
 
    ```sh
-   npx wrangler secret put STRIPE_SECRET_KEY
+   npx wrangler pages secret put STRIPE_SECRET_KEY --project-name lacrosse-stats
    ```
 
    Paste the key into Wrangler's protected prompt. Never put it in `wrangler.jsonc`, GitHub source, or a `VITE_` variable.
@@ -62,11 +55,11 @@ Without that secret, the workflow clearly fails its credential check; it does no
 5. Copy that endpoint's signing secret and run:
 
    ```sh
-   npx wrangler secret put STRIPE_WEBHOOK_SECRET
+   npx wrangler pages secret put STRIPE_WEBHOOK_SECRET --project-name lacrosse-stats
    ```
 
 6. Enable Stripe's **Customer Portal** and allow subscription cancellation. The app's **Manage subscription** button opens that portal.
-7. No manually created Stripe Price is required: the server creates Checkout with fixed USD 2000 cents, monthly recurrence, and product name `Lacrosse Stats Pro`. Any pricing change must be made server-side in `worker/billing.ts` and in the displayed plan text.
+7. No manually created Stripe Price is required: the server creates Checkout with fixed USD 2000 cents, monthly recurrence, and product name `Lacrosse Stats Pro`. Any pricing change must be made server-side in `server/billing.ts` and in the displayed plan text.
 8. Sign in, use the free game, and attempt a second game. Choose **Subscribe for $20/month**. Complete a test payment, return to Insights, and wait for the verified webhook to grant Pro. Refresh if the webhook is still in transit. Returning from Checkout alone does not grant access.
 9. Verify unlimited downloads, cancellation through the portal, and loss of entitlement after Stripe marks the subscription inactive. Cancellation at period end remains active until the paid period ends. `past_due`, `unpaid`, canceled, and incomplete subscriptions do not grant Pro.
 10. Replace the test secret key and test endpoint signing secret with their live equivalents when ready to charge customers. Configure live-mode webhooks and the live customer portal separately. Both secrets must be live-mode values together.
@@ -87,8 +80,8 @@ The Stripe integration code and signed-webhook validation are included, but live
 5. Store the client ID and secret using these terminal commands:
 
    ```sh
-   npx wrangler secret put GOOGLE_CLIENT_ID
-   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   npx wrangler pages secret put GOOGLE_CLIENT_ID --project-name lacrosse-stats
+   npx wrangler pages secret put GOOGLE_CLIENT_SECRET --project-name lacrosse-stats
    ```
 
 6. Reload the app. The Google button will appear. Test sign-in with a Google account and verify `/auth/me` reports its email.
@@ -112,15 +105,15 @@ Apple requires an Apple Developer account with Sign in with Apple configured.
 
    ```sh
    APPLE_TEAM_ID=YOUR_TEAM_ID APPLE_KEY_ID=YOUR_KEY_ID APPLE_SERVICE_ID=YOUR_SERVICES_ID APPLE_PRIVATE_KEY_FILE=/absolute/path/AuthKey.p8 node scripts/apple-client-secret.mjs
-   npx wrangler secret put APPLE_CLIENT_SECRET < .apple-client-secret
-   npx wrangler secret put APPLE_CLIENT_ID
+   npx wrangler pages secret put APPLE_CLIENT_SECRET --project-name lacrosse-stats < .apple-client-secret
+   npx wrangler pages secret put APPLE_CLIENT_ID --project-name lacrosse-stats
    ```
 
    For `APPLE_CLIENT_ID`, paste the Services ID. The generated secret expires after 90 days; rotate it before expiry using the same process.
 
 6. Reload and test the Apple button. Apple posts its authorization response; the implementation checks one-use state, nonce, issuer, audience, signature, and verified email. Hide My Email addresses are accepted as separate accounts.
 
-Google/Apple live sign-in cannot be tested until you configure provider credentials. Credentials belong in Worker secrets, not GitHub source. Provider setup and Apple membership requirements are controlled by those services.
+Google/Apple live sign-in cannot be tested until you configure provider credentials. Credentials belong in Pages secrets, not GitHub source. Provider setup and Apple membership requirements are controlled by those services.
 
 ## Sources
 

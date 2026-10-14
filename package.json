@@ -5,19 +5,21 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/build-meta.mjs && tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "deploy:pages": "npm run build && wrangler pages deploy dist --project-name lacrosse-stats --branch main",
-    "deploy:worker": "wrangler deploy",
-    "api:dev": "wrangler dev",
+    "deploy:worker": "wrangler deploy --config wrangler.router.jsonc",
+    "api:dev": "wrangler pages dev dist --port 8787",
     "db:local": "wrangler d1 migrations apply lacrosse-stats --local",
     "test:browser": "node tests/browser.mjs",
-    "format": "prettier --write src worker tests vite.config.ts vitest.config.ts wrangler.jsonc",
+    "format": "prettier --write src server router functions tests scripts vite.config.ts vitest.config.ts wrangler*.jsonc",
     "test:a11y": "node tests/accessibility.mjs",
     "test:video": "node tests/video.mjs",
     "test:storage": "node tests/storage.mjs",
-    "test:paywall": "node tests/paywall.mjs"
+    "test:paywall": "node tests/paywall.mjs",
+    "deploy:router": "wrangler deploy --config wrangler.router.jsonc",
+    "types": "wrangler types server/env.d.ts --include-runtime false && wrangler types router/env.d.ts --config wrangler.router.jsonc --env-interface RouterEnv --include-runtime false"
   },
   "dependencies": {
     "jose": "6.2.12",

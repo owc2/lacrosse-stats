@@ -11,3 +11,5 @@ playwright-report/
 artifacts/
 .apple-client-secret
 *.p8
+server/build-meta.ts
+public/version.json

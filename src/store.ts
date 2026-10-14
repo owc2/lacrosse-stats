@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { emptyData, type Data } from "./model";
-import { dataSchema } from "../worker/validation";
+import { dataSchema } from "../server/validation";
 const key = "avenyx-lacrosse-v1";
 interface Snapshot {
   data: Data;

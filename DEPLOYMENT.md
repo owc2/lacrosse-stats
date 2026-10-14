@@ -1,50 +1,39 @@
-# Live deployment
+# Deployment topology
 
-Deployed October 14, 2026.
+Live app: https://avenyx.xyz/lacrosse/  
+GitHub: https://github.com/owc2/lacrosse-stats
 
-- App: https://avenyx.xyz/lacrosse/
-- Pages production origin: https://lacrosse-stats.pages.dev
-- API health: https://avenyx.xyz/lacrosse/api/health
-- Worker: `lacrosse-router`
-- D1 database: `lacrosse-stats`, binding `DB`
-- D1 migration: `migrations/0001_initial.sql`, applied remotely
-- Routes: `avenyx.xyz/lacrosse` and `avenyx.xyz/lacrosse/*`
-- Existing root site and `/dispatch` routes preserved. No DNS records changed.
+## One application deployment
 
-## Validation performed
+Cloudflare Pages is directly connected to `owc2/lacrosse-stats`, production branch `main`, automatic deployments enabled. Build: `npm run build`; output: `dist`; root: repository root; Node: 24.
 
-- TypeScript and production Vite build; Worker deployment dry run.
-- Unit checks: offense/defense aggregation, shooting %, shot coordinates, reference integrity, game-scoped exports.
-- Desktop/iPad/phone Chromium browser workflows: logging, undo, edit, persistence, spreadsheet download; no horizontal overflow or browser exceptions.
-- Actual downloaded XLSX opened with SheetJS: Players, Events, Games, all raw events and edited notes present.
-- Local D1 runtime: snapshot round-trip, workspace isolation, invalid payload rejection, origin restriction, deletion propagation.
-- Live domain: landing and assets, slash redirect, API health, real game/event sync to D1.
-- Live offline reload, offline event logging, and sync after reconnecting.
-- Existing root site's HTTP status and response-content SHA-256 matched the pre-deployment baseline.
-- Axe WCAG 2 A/AA and 2.1 AA automated audit: zero violations in landing, tracker, dashboard, dictionary, setup, in light and dark themes. Automated audits do not replace manual assistive-technology testing.
-- Local video fixture: file loading, timestamp capture, and event-to-video seeking.
-- Corrupted local data remained preserved; JSON backup restoration recovered the roster/events. Simulated full storage rejected a new player without claiming it saved.
-- npm audit: zero reported vulnerabilities.
+Pages publishes the React front end and Pages Functions API together. `wrangler.jsonc` is the source of truth for the existing D1 binding, API public origin, runtime date, and Node compatibility. `functions/lacrosse/api/[[path]].ts` runs the shared API in `server/`.
 
-QA used isolated test workspaces and removed only their D1 records afterward.
+GitHub Actions performs verification only. It builds/types/tests the app and runs D1 account/export enforcement tests against the local Pages runtime. No Cloudflare GitHub secret is required for normal deployment, and there is no competing GitHub publishing job.
 
-## Subsequent updates
+The separate, tiny `lacrosse-router` Worker only proxies `/lacrosse` to Pages. Its config is `wrangler.router.jsonc`; it has no stat/account/payment logic or D1 binding. Existing root content, `/dispatch`, and DNS records remain unchanged.
 
-```sh
-npm ci
-npm run deploy:pages
-npm run deploy:worker
-```
+## Data preservation
 
-Only run migration commands when adding a new schema migration. No additional Cloudflare or DNS setup is needed for the current deployment. See README.md for the full beginner setup guide, source-file index, v1 limitations, and recommended next features.
+The migration changes hosting, not stored data. It retains the existing D1 database `lacrosse-stats` (`DB`) and SQL schema, including users, sessions, workspace ownership, free-game entitlements, subscriptions, and game/event records. No database reset or replacement is performed.
 
-## Account/subscription update
+## Verify a GitHub update
 
-- Black-and-white light/dark design, account dialogs, and authenticated XLSX/CSV API deployed.
-- Email/password accounts are live; Google and Apple integrations are included and hidden until provider credentials are set.
-- One free game per account is enforced atomically in D1. Repeat downloads of that same game are allowed; another game/full season requires Pro.
-- Pro is USD $20/month; Stripe is deliberately deferred. No payments can be collected until both Stripe secrets are configured.
-- Local and live API tests passed for unauthorized downloads, concurrent first-game requests, shared CSV/XLSX allowance, logout/login persistence, and disabled billing. Local fixture tests passed for subscription activation/revocation.
-- Signed-in browser downloads and the existing live/offline workflow passed. All five main views plus account sign-in/register dialogs passed automated light/dark WCAG checks.
-- Private source repository: https://github.com/owc2/lacrosse-stats. GitHub Actions targets the existing Pages/Worker deployment. Automatic publishing needs the repository secret CLOUDFLARE_API_TOKEN; no deployment token has been supplied yet.
-- Setup instructions: ACCOUNT_SETUP.md. Live Stripe payments and provider OAuth flows are untested until their accounts/credentials are configured.
+After pushing or merging to `main`, check Cloudflare → lacrosse-stats → Deployments. Wait for Success. Then compare:
+
+- `/lacrosse/version.json`: `commit`
+- `/lacrosse/api/health`: `version`, runtime `pages-functions`
+
+Both commit fields must match the published GitHub commit. This confirms that front-end/API publication is consistent. Failed builds leave the prior working version available.
+
+New SQL schema migrations are an infrastructure operation: apply them remotely before code that depends on them. The current migrations are already applied. Routing changes, if ever needed, use `npm run deploy:router`. Ordinary frontend and API edits need only a GitHub push.
+
+## Features retained
+
+Black/white responsive light/dark UI, teams/rosters/games, touch/keyboard event tracking, editable timeline/undo, local video timestamps, maps/player dashboards, account-gated XLSX/CSV, one free game per account, and local-first/offline tracking. Stripe remains deferred; Google/Apple credentials remain unconfigured. Configure future secrets on the Pages project, not the router.
+
+## Checks
+
+TypeScript/Vite production build, unit aggregation/validation/export-scope tests, Pages Functions compilation, routing Worker dry-run, and local Pages/D1 paywall tests. Paywall coverage includes login requirements, concurrent first-game grants, repeat CSV/XLSX, logout/login persistence, disabled billing, and subscription revocation.
+
+See README.md and ACCOUNT_SETUP.md for setup, account/provider/billing details, and operational limits.
