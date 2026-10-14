@@ -62,6 +62,7 @@ export function demoData(): Data {
         team_id: team,
         opponent: "Riverside",
         opponent_team_id: opp,
+        kind: "game",
         date: new Date().toISOString().slice(0, 10),
         location: "Westfield Stadium",
       },

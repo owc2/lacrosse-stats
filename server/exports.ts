@@ -57,6 +57,15 @@ export async function protectedExport(
       beat_defender: e.beat_defender === null ? null : !!e.beat_defender,
     })),
   });
+  if (
+    input.gameId &&
+    data.games.some((g) => g.id === input.gameId && g.kind === "practice")
+  )
+    return respond(
+      { error: "Practice sessions are separate from game exports." },
+      400,
+    );
+  data.games = data.games.filter((g) => g.kind === "game");
   const state = await account(request, env);
   if (!data.games.length) return respond({ error: "No games to export" }, 400);
   const gameId =

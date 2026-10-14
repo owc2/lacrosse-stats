@@ -3,11 +3,27 @@ import { Download, Target, TrendingUp, Goal, Activity } from "lucide-react";
 import { store, sync } from "../store";
 import { useAccount, openAccount, refreshAccount } from "../account";
 import { useData } from "../store";
-import { aggregate, shotTypes, results, label, type Play } from "../model";
+import {
+  aggregate,
+  shotTypes,
+  results,
+  label,
+  sessionKind,
+  type SessionKind,
+  type Play,
+} from "../model";
 import { Diagram } from "./Diagram";
 import { downloadExport } from "../export";
-export function Dashboard() {
-  const data = useData();
+export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
+  const allData = useData();
+  const sessions = allData.games.filter((g) => sessionKind(g) === kind),
+    ids = new Set(sessions.map((g) => g.id));
+  const data = {
+    ...allData,
+    games: sessions,
+    events: allData.events.filter((e) => ids.has(e.game_id)),
+  };
+  const practice = kind === "practice";
   const account = useAccount();
   const [downloadError, setDownloadError] = useState(""),
     [downloading, setDownloading] = useState(false);
@@ -68,46 +84,58 @@ export function Dashboard() {
       <div className="page-heading">
         <div>
           <span className="eyebrow">THE BIGGER PICTURE</span>
-          <h1>Every play tells a story.</h1>
+          <h1>
+            {practice
+              ? "Every rep tells a story."
+              : "Every play tells a story."}
+          </h1>
           <p>Find the patterns. Make the next game better.</p>
         </div>
-        <button
-          className="primary"
-          onClick={() => void download("xlsx")}
-          disabled={!data.games.length || downloading}
-        >
-          <Download size={18} />
-          Export spreadsheet
-        </button>
+        {!practice && (
+          <>
+            <button
+              className="primary"
+              onClick={() => void download("xlsx")}
+              disabled={!data.games.length || downloading}
+            >
+              <Download size={18} />
+              Export spreadsheet
+            </button>{" "}
+          </>
+        )}
       </div>
-      <section className="export-membership">
-        <span>
-          {account.subscribed
-            ? "Pro · Unlimited downloads"
-            : account.user
-              ? account.freeGame
-                ? "Free game used · $20/month for unlimited downloads"
-                : "Your first game download is free"
-              : "Sign in to download one game free"}
-        </span>
-        <button
-          className="text-button"
-          onClick={() => openAccount(!account.subscribed)}
-        >
-          {account.user
-            ? account.subscribed
-              ? "Manage account"
-              : "View Pro"
-            : "Sign in"}{" "}
-          →
-        </button>
-      </section>
-      <p role="alert" className="account-error">
-        {downloadError}
-      </p>
+      {!practice && (
+        <>
+          <section className="export-membership">
+            <span>
+              {account.subscribed
+                ? "Pro · Unlimited downloads"
+                : account.user
+                  ? account.freeGame
+                    ? "Free game used · $20/month for unlimited downloads"
+                    : "Your first game download is free"
+                  : "Sign in to download one game free"}
+            </span>
+            <button
+              className="text-button"
+              onClick={() => openAccount(!account.subscribed)}
+            >
+              {account.user
+                ? account.subscribed
+                  ? "Manage account"
+                  : "View Pro"
+                : "Sign in"}{" "}
+              →
+            </button>
+          </section>
+          <p role="alert" className="account-error">
+            {downloadError}
+          </p>
+        </>
+      )}
       <section className="card filter-bar">
         <label>
-          Game
+          {practice ? "Practice" : "Game"}
           <select
             value={game}
             onChange={(e) => {
@@ -115,10 +143,13 @@ export function Dashboard() {
               setPlayer("");
             }}
           >
-            <option value="">Full season</option>
+            <option value="">
+              {practice ? "All practices" : "Full season"}
+            </option>
             {data.games.map((g) => (
               <option key={g.id} value={g.id}>
-                vs. {g.opponent} · {g.date}
+                {practice ? "" : "vs. "}
+                {g.opponent} · {g.date}
               </option>
             ))}
           </select>
@@ -326,45 +357,49 @@ export function Dashboard() {
           goal = goals + saves.
         </p>
       </section>
-      <section className="card export-card">
-        <div>
-          <h2>Your data. Ready to go.</h2>
-          <p>Spreadsheet includes Players, Events, and Games sheets.</p>
-          <span className="hint">
-            Export scope: {game ? "selected game" : "full season"}. Player, map,
-            and side filters affect this dashboard only.
-          </span>
-        </div>
-        <div className="export-actions">
-          <button
-            className="primary"
-            onClick={() => void download("xlsx")}
-            disabled={!data.games.length || downloading}
-          >
-            <Download size={17} />
-            Download .xlsx
-          </button>
-          <label className="sr-only" htmlFor="csv-kind">
-            CSV sheet
-          </label>
-          <select
-            id="csv-kind"
-            value={csv}
-            onChange={(e) => setCsv(e.target.value as typeof csv)}
-          >
-            <option>Players</option>
-            <option>Events</option>
-            <option>Games</option>
-          </select>
-          <button
-            className="secondary"
-            onClick={() => void download("csv")}
-            disabled={!data.games.length || downloading}
-          >
-            CSV
-          </button>
-        </div>
-      </section>
+      {!practice && (
+        <>
+          <section className="card export-card">
+            <div>
+              <h2>Your data. Ready to go.</h2>
+              <p>Spreadsheet includes Players, Events, and Games sheets.</p>
+              <span className="hint">
+                Export scope: {game ? "selected game" : "full season"}. Player,
+                map, and side filters affect this dashboard only.
+              </span>
+            </div>
+            <div className="export-actions">
+              <button
+                className="primary"
+                onClick={() => void download("xlsx")}
+                disabled={!data.games.length || downloading}
+              >
+                <Download size={17} />
+                Download .xlsx
+              </button>
+              <label className="sr-only" htmlFor="csv-kind">
+                CSV sheet
+              </label>
+              <select
+                id="csv-kind"
+                value={csv}
+                onChange={(e) => setCsv(e.target.value as typeof csv)}
+              >
+                <option>Players</option>
+                <option>Events</option>
+                <option>Games</option>
+              </select>
+              <button
+                className="secondary"
+                onClick={() => void download("csv")}
+                disabled={!data.games.length || downloading}
+              >
+                CSV
+              </button>
+            </div>
+          </section>{" "}
+        </>
+      )}
     </>
   );
 }

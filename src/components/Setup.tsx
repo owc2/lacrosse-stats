@@ -3,8 +3,21 @@ import { Backup } from "./Backup";
 import { Plus, ArrowRight, Users, CalendarDays, Trash2 } from "lucide-react";
 import { store, useData } from "../store";
 import { schoolRosters, applySchoolRoster } from "../data/rosters";
-import { uid, playerPositions, type Player } from "../model";
-export function Setup({ onGame }: { onGame: (id: string) => void }) {
+import {
+  uid,
+  playerPositions,
+  sessionKind,
+  type SessionKind,
+  type Player,
+} from "../model";
+export function Setup({
+  onGame,
+  kind = "game",
+}: {
+  onGame: (id: string) => void;
+  kind?: SessionKind;
+}) {
+  const practice = kind === "practice";
   const data = useData();
   const [teamId, setTeamId] = useState(
     data.teams.find((t) =>
@@ -91,10 +104,14 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
       opponent_team_id = uid(),
       opponent = String(f.get("opponent")).trim();
     if (!opponent) {
-      setMessage("Enter an opponent name.");
+      setMessage(
+        practice ? "Enter a practice name." : "Enter an opponent name.",
+      );
       return;
     }
-    const numbers = String(f.get("numbers")).split(/[ ,]+/).filter(Boolean);
+    const numbers = practice
+      ? []
+      : String(f.get("numbers")).split(/[ ,]+/).filter(Boolean);
     if (numbers.some((n) => !/^\d{1,3}$/.test(n))) {
       setMessage("Opponent jerseys must be 1–3 digits, separated by commas.");
       return;
@@ -120,6 +137,7 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
           team_id: teamId,
           opponent,
           opponent_team_id,
+          kind,
           date: String(f.get("date")),
           location: String(f.get("location")).trim(),
         },
@@ -132,8 +150,12 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
       <div className="page-heading">
         <div>
           <span className="eyebrow">A GOOD GAME STARTS HERE</span>
-          <h1>Make it your team.</h1>
-          <p>A roster, an opponent, and you’re ready to go.</p>
+          <h1>{practice ? "Make practice count." : "Make it your team."}</h1>
+          <p>
+            {practice
+              ? "Choose your roster and start a focused training session."
+              : "A roster, an opponent, and you’re ready to go."}
+          </p>
         </div>
       </div>
       <div className="setup-grid">
@@ -329,7 +351,7 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
         <section className="card">
           <div className="section-title">
             <CalendarDays size={20} />
-            <h2>Start a game</h2>
+            <h2>{practice ? "Start a practice" : "Start a game"}</h2>
           </div>
           <form
             onSubmit={(e) => {
@@ -346,12 +368,14 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
             }}
           >
             <label>
-              Opponent
+              {practice ? "Practice name" : "Opponent"}
               <input
                 name="opponent"
                 required
                 maxLength={120}
-                placeholder="Who are we playing?"
+                placeholder={
+                  practice ? "e.g. Shooting reps" : "Who are we playing?"
+                }
               />
             </label>
             <div className="form-row">
@@ -373,14 +397,18 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
                 />
               </label>
             </div>
-            <label>
-              Opponent jerseys <span className="muted">· optional</span>
-              <input name="numbers" placeholder="4, 12, 22" />
-            </label>
-            <p className="hint">
-              Your players stay selected for defensive events. Opponent jerseys
-              are optional context.
-            </p>
+            {!practice && (
+              <>
+                <label>
+                  Opponent jerseys <span className="muted">· optional</span>
+                  <input name="numbers" placeholder="4, 12, 22" />
+                </label>
+                <p className="hint">
+                  Your players stay selected for defensive events. Opponent
+                  jerseys are optional context.
+                </p>
+              </>
+            )}
             <button className="primary" disabled={!teamId || !roster.length}>
               Start tracking
               <ArrowRight size={18} />
@@ -391,25 +419,30 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
               </p>
             )}
           </form>
-          {data.games.length > 0 && (
+          {data.games.some((g) => sessionKind(g) === kind) && (
             <>
               <hr />
-              <h3>Previous games</h3>
-              {data.games.map((g) => (
-                <button
-                  className="game-row"
-                  key={g.id}
-                  onClick={() => onGame(g.id)}
-                >
-                  <span>
-                    <strong>vs. {g.opponent}</strong>
-                    <small>
-                      {g.date} · {g.location || "Location not set"}
-                    </small>
-                  </span>
-                  <ArrowRight size={17} />
-                </button>
-              ))}
+              <h3>{practice ? "Previous practices" : "Previous games"}</h3>
+              {data.games
+                .filter((g) => sessionKind(g) === kind)
+                .map((g) => (
+                  <button
+                    className="game-row"
+                    key={g.id}
+                    onClick={() => onGame(g.id)}
+                  >
+                    <span>
+                      <strong>
+                        {practice ? "" : "vs. "}
+                        {g.opponent}
+                      </strong>
+                      <small>
+                        {g.date} · {g.location || "Location not set"}
+                      </small>
+                    </span>
+                    <ArrowRight size={17} />
+                  </button>
+                ))}
             </>
           )}
         </section>

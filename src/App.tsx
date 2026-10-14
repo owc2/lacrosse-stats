@@ -16,22 +16,45 @@ import { demoData } from "./demo";
 import { Diagram } from "./components/Diagram";
 import { Backup } from "./components/Backup";
 import { Setup } from "./components/Setup";
-import { Tracker } from "./components/Tracker";
+import { SessionView } from "./components/SessionView";
+import { sessionKind } from "./model";
 import { Dashboard } from "./components/Dashboard";
 import { Dictionary } from "./components/Dictionary";
-type View = "home" | "setup" | "tracker" | "dashboard" | "dictionary";
+type View =
+  | "home"
+  | "setup"
+  | "tracker"
+  | "games"
+  | "practice"
+  | "practice-setup"
+  | "practice-insights"
+  | "dashboard"
+  | "dictionary";
 export default function App() {
   const data = useData(),
     status = useStatus();
   const [view, setView] = useState<View>(
     () =>
-      (["setup", "tracker", "dashboard", "dictionary"].includes(
-        location.hash.slice(1),
-      )
+      ([
+        "setup",
+        "tracker",
+        "games",
+        "practice",
+        "practice-setup",
+        "practice-insights",
+        "dashboard",
+        "dictionary",
+      ].includes(location.hash.slice(1))
         ? location.hash.slice(1)
         : "home") as View,
   );
-  const [game, setGame] = useState(data.games.at(-1)?.id ?? "");
+  const [game, setGame] = useState(
+    data.games.filter((g) => sessionKind(g) === "game").at(-1)?.id ?? "",
+  );
+  const [practice, setPractice] = useState(
+    data.games.filter((g) => sessionKind(g) === "practice").at(-1)?.id ?? "",
+  );
+  const practiceView = view.startsWith("practice");
   const [isDemo, setIsDemo] = useState(
     localStorage.getItem("lacrosse-demo") === "yes",
   );
@@ -52,11 +75,15 @@ export default function App() {
   }
   function start(id: string) {
     setGame(id);
-    go("tracker");
+    go("games");
+  }
+  function startPractice(id: string) {
+    setPractice(id);
+    go("practice");
   }
   function demo() {
-    if (data.games.length) {
-      start(data.games.at(-1)!.id);
+    if (data.games.some((g) => sessionKind(g) === "game")) {
+      start(data.games.filter((g) => sessionKind(g) === "game").at(-1)!.id);
       return;
     }
     const d = demoData();
@@ -107,11 +134,19 @@ export default function App() {
           <nav aria-label="Main navigation">
             <button
               className={
-                view === "tracker" || view === "setup" ? "nav-active" : ""
+                view === "tracker" || view === "games" || view === "setup"
+                  ? "nav-active"
+                  : ""
               }
-              onClick={() => (game ? go("tracker") : go("setup"))}
+              onClick={() => (game ? go("games") : go("setup"))}
             >
-              Tracker
+              Games
+            </button>
+            <button
+              className={practiceView ? "nav-active" : ""}
+              onClick={() => go("practice")}
+            >
+              Practice
             </button>
             <button
               className={view === "dashboard" ? "nav-active" : ""}
@@ -129,11 +164,11 @@ export default function App() {
           <AccountButton />
           <button
             className="nav-start"
-            aria-label="New game"
-            onClick={() => go("setup")}
+            aria-label={practiceView ? "New practice" : "New game"}
+            onClick={() => go(practiceView ? "practice-setup" : "setup")}
           >
             <Plus size={17} />
-            <span>New game</span>
+            <span>{practiceView ? "New practice" : "New game"}</span>
           </button>
         </div>
       </header>
@@ -162,7 +197,9 @@ export default function App() {
                     <ArrowRight size={19} />
                   </button>
                   <button className="text-button" onClick={demo}>
-                    {data.games.length ? "Resume your game" : "Explore a demo"}
+                    {data.games.some((g) => sessionKind(g) === "game")
+                      ? "Resume your game"
+                      : "Explore a demo"}
                     <ArrowUpRight size={17} />
                   </button>
                 </div>
@@ -294,36 +331,26 @@ export default function App() {
               </div>
             )}
             {view === "setup" && <Setup onGame={start} />}{" "}
-            {view === "tracker" &&
-              (data.games.some((g) => g.id === game) ? (
-                <>
-                  <div className="game-picker">
-                    <label>
-                      Current game
-                      <select
-                        value={game}
-                        onChange={(e) => setGame(e.target.value)}
-                      >
-                        {data.games.map((g) => (
-                          <option key={g.id} value={g.id}>
-                            vs. {g.opponent} · {g.date}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button
-                      className="text-button"
-                      onClick={() => go("dashboard")}
-                    >
-                      View insights
-                      <ArrowRight size={16} />
-                    </button>
-                  </div>
-                  <Tracker key={game} gameId={game} />
-                </>
-              ) : (
-                <Setup onGame={start} />
-              ))}
+            {(view === "tracker" || view === "games") && (
+              <SessionView
+                kind="game"
+                id={game}
+                onSelect={start}
+                onInsights={() => go("dashboard")}
+              />
+            )}
+            {view === "practice" && (
+              <SessionView
+                kind="practice"
+                id={practice}
+                onSelect={startPractice}
+                onInsights={() => go("practice-insights")}
+              />
+            )}
+            {view === "practice-setup" && (
+              <Setup kind="practice" onGame={startPractice} />
+            )}
+            {view === "practice-insights" && <Dashboard kind="practice" />}
             {view === "dashboard" && <Dashboard />}
             {view === "dictionary" && <Dictionary />}
           </>

@@ -1,15 +1,16 @@
 import type * as SheetJS from "xlsx";
-import { aggregate, type Data, type Play } from "./model";
+import { aggregate, sessionKind, type Data, type Play } from "./model";
 export function exportRows(data: Data, gameId: string) {
-  const games = data.games.filter((g) => !gameId || g.id === gameId),
+  const games = data.games.filter(
+      (g) => sessionKind(g) === "game" && (!gameId || g.id === gameId),
+    ),
     ids = new Set(games.map((g) => g.id)),
     events = data.events.filter((e) => ids.has(e.game_id));
   const playerIds = new Set(events.map((e) => e.player_id));
   const players = data.players.filter(
     (p) =>
       !p.opponent &&
-      (!gameId ||
-        playerIds.has(p.id) ||
+      (playerIds.has(p.id) ||
         games.some((g) => g.team_id === p.team_id)),
   );
   const eventRows = events.map((e) => {

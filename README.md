@@ -105,3 +105,9 @@ Snapshot bounds are 8 MB, 100 teams, 3,000 players, 500 games, 20,000 events. Fi
 Recommended next: email verification/password reset, team sharing and roles, incremental conflict-aware sync, Hudl/Veo video integrations, and coaching/webhook automation.
 
 Official references: [Pages Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/), [Pages Functions routing](https://developers.cloudflare.com/pages/functions/routing/), [Pages configuration and bindings](https://developers.cloudflare.com/pages/functions/wrangler-configuration/).
+
+## Games and practice
+
+Games and Practice have separate session pickers, timelines, and statistics. Practice uses sets instead of periods and supports the same field, goal, and local video tagging. Practice sessions do not appear in game spreadsheets or consume the free-game export allowance. Existing records remain games through migration `0003_practice_sessions.sql`.
+
+The green SVG playing field uses a 110 × 60 yard coordinate system based on the supplied diagram: restraining lines 35 yards from each end, goals 15 yards from each end, three-yard crease radii, two-yard goal mouths, and wing lines ten yards from the sidelines. Only playing lines are drawn; dimension annotations and sideline facilities are omitted. Normalized event coordinates remain unchanged.

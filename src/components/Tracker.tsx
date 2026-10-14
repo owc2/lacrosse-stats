@@ -18,6 +18,7 @@ import {
   shotTypes,
   results,
   situations,
+  sessionKind,
   type Play,
 } from "../model";
 import { Diagram } from "./Diagram";
@@ -25,6 +26,7 @@ type Point = { x: number; y: number };
 export function Tracker({ gameId }: { gameId: string }) {
   const data = useData(),
     game = data.games.find((g) => g.id === gameId)!;
+  const practice = sessionKind(game) === "practice";
   const roster = data.players.filter(
     (p) => p.team_id === game.team_id && !p.opponent,
   );
@@ -147,14 +149,19 @@ export function Tracker({ gameId }: { gameId: string }) {
     <>
       <div className="page-heading">
         <div>
-          <span className="eyebrow">GAME DAY · {game.date}</span>
+          <span className="eyebrow">
+            {practice ? "PRACTICE" : "GAME DAY"} · {game.date}
+          </span>
           <h1>
             {data.teams.find((t) => t.id === game.team_id)?.name}{" "}
-            <span className="muted">vs.</span> {game.opponent}
+            <span className="muted">{practice ? "·" : "vs."}</span>{" "}
+            {game.opponent}
           </h1>
           <p>
             {game.location || "Game tracker"} <span className="dot">·</span>{" "}
-            Every play. A clearer picture.
+            {practice
+              ? "Every rep. A clearer picture."
+              : "Every play. A clearer picture."}
           </p>
         </div>
         <label className="secondary video-load">
@@ -198,15 +205,19 @@ export function Tracker({ gameId }: { gameId: string }) {
               </div>
               <div className="clock-controls">
                 <label>
-                  <span>Period</span>
+                  <span>{practice ? "Set" : "Period"}</span>
                   <select
-                    aria-label="Period"
+                    aria-label={practice ? "Practice set" : "Period"}
                     value={period}
                     onChange={(e) => setPeriod(+e.target.value)}
                   >
                     {Array.from({ length: 12 }, (_, i) => (
                       <option key={i} value={i + 1}>
-                        {i < 4 ? `Q${i + 1}` : `OT${i - 3}`}
+                        {practice
+                          ? `Set ${i + 1}`
+                          : i < 4
+                            ? `Q${i + 1}`
+                            : `OT${i - 3}`}
                       </option>
                     ))}
                   </select>
@@ -360,7 +371,7 @@ export function Tracker({ gameId }: { gameId: string }) {
             <section className="card video-card">
               <div className="section-title">
                 <Video size={18} />
-                <h2>Game film</h2>
+                <h2>{practice ? "Practice film" : "Game film"}</h2>
                 <button
                   className="icon-button"
                   aria-label="Close video"
@@ -424,7 +435,7 @@ export function Tracker({ gameId }: { gameId: string }) {
           </section>
           <section className="card event-card">
             <div className="section-title">
-              <h2>Game timeline</h2>
+              <h2>{practice ? "Practice timeline" : "Game timeline"}</h2>
               <span className="badge">{events.length}</span>
             </div>
             <button className="undo" disabled={!events.length} onClick={undo}>
@@ -471,7 +482,8 @@ export function Tracker({ gameId }: { gameId: string }) {
                             : ""}
                         </strong>
                         <small>
-                          Q{e.period} · {e.clock}{" "}
+                          {practice ? "Set " : "Q"}
+                          {e.period} · {e.clock}{" "}
                           {e.result ? `· ${label(e.result)}` : ""}
                         </small>
                       </span>

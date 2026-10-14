@@ -8,7 +8,15 @@ const tables = ["teams", "players", "games", "events"] as const;
 const columns = {
   teams: ["id", "name"],
   players: ["id", "team_id", "name", "number", "position", "opponent"],
-  games: ["id", "team_id", "opponent", "opponent_team_id", "date", "location"],
+  games: [
+    "id",
+    "team_id",
+    "opponent",
+    "opponent_team_id",
+    "date",
+    "location",
+    "kind",
+  ],
   events: [
     "id",
     "game_id",
@@ -169,6 +177,14 @@ export default {
           },
           400,
         );
+      const priorKinds = await env.DB.prepare(
+        "SELECT id FROM games WHERE workspace=? AND kind='practice'",
+      )
+        .bind(workspace)
+        .all<{ id: string }>();
+      const practices = new Set(priorKinds.results.map((g) => g.id));
+      for (const g of parsed.data.games)
+        if (practices.has(g.id)) g.kind = "practice";
       // Fixed table/column identifiers; all values use bound parameters. D1 batch is
       // atomic. json_each keeps the statement count constant even for a full season.
       const deletes = [...tables]

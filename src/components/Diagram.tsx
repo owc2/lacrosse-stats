@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { field as dimensions } from "../field";
 import type { Play } from "../model";
 type Point = { x: number; y: number };
 interface Props {
@@ -20,7 +21,7 @@ export function Diagram({
 }: Props) {
   const [cursor, setCursor] = useState<Point>({ x: 0.5, y: 0.5 });
   const filter = useId().replace(/:/g, "");
-  const w = goal ? 300 : 600,
+  const w = goal ? 300 : dimensions.length * dimensions.scale,
     h = goal ? 300 : 360;
   return (
     <svg
@@ -94,7 +95,7 @@ export function Diagram({
       <rect
         width={w}
         height={h}
-        rx={goal ? 4 : 16}
+        rx={goal ? 4 : 0}
         fill={goal ? "var(--goal-bg)" : "var(--field-bg)"}
       />
       {goal ? (
@@ -108,27 +109,35 @@ export function Diagram({
           />
         </g>
       ) : (
-        <g fill="none" stroke="var(--diagram-line)" strokeWidth="1.8">
-          <rect x="18" y="18" width="564" height="324" rx="2" />
-          <path d="M300 18V342M190 18V342M410 18V342M18 90H190M18 270H190M410 90H582M410 270H582" />
-          <circle cx="300" cy="180" r="25" />
-          <circle cx="98" cy="180" r="32" />
-          <circle cx="502" cy="180" r="32" />
-          <path
-            d="M98 170V190L108 180ZM502 170V190L492 180Z"
-            stroke="var(--accent)"
-            strokeWidth="3"
-          />
-          <path d="M310 315H350M344 310L350 315L344 320" />
-          <text
-            x="260"
-            y="320"
-            fill="var(--diagram-line)"
-            stroke="none"
-            fontSize="10"
-          >
-            ATTACK
-          </text>
+        <g
+          data-testid="field-lines"
+          fill="none"
+          stroke="var(--field-line)"
+          strokeWidth="1.8"
+          strokeLinecap="butt"
+        >
+          <rect x="0" y="0" width={w} height={h} />
+          {dimensions.restraining.map((x) => (
+            <path key={x} d={`M${x * 6} 0V${h}`} />
+          ))}
+          <path d={`M${dimensions.midfield * 6} 0V${h}`} />
+          {dimensions.wingY.map((y) => (
+            <g key={y}>
+              <path
+                d={`M0 ${y * 6}H${35 * 6}M${75 * 6} ${y * 6}H${w}M${45 * 6} ${y * 6}H${65 * 6}`}
+              />
+            </g>
+          ))}
+          {dimensions.goals.map((x) => (
+            <g key={x}>
+              <circle cx={x * 6} cy={30 * 6} r={dimensions.creaseRadius * 6} />
+              <path
+                d={`M${x * 6} ${(30 - dimensions.goalWidth / 2) * 6}v${dimensions.goalWidth * 6}`}
+                strokeWidth="3"
+              />
+            </g>
+          ))}
+          <path d="M327 177L333 183M327 183L333 177" />
         </g>
       )}
       {events.map((e) => {
@@ -145,12 +154,16 @@ export function Diagram({
               heat
                 ? "#777777"
                 : e.result === "goal"
-                  ? "var(--ink)"
+                  ? goal
+                    ? "var(--ink)"
+                    : "var(--field-line)"
                   : e.result === "save"
                     ? "#777777"
                     : "var(--card)"
             }
-            stroke={heat ? undefined : "var(--ink)"}
+            stroke={
+              heat ? undefined : goal ? "var(--ink)" : "var(--field-line)"
+            }
             strokeWidth={heat ? 0 : 1}
             opacity={heat ? 0.23 : 0.9}
             filter={heat ? `url(#${filter})` : undefined}
@@ -162,7 +175,11 @@ export function Diagram({
         );
       })}
       {onPick && (
-        <g className="keyboard-cursor" stroke="var(--accent)" strokeWidth="2">
+        <g
+          className="keyboard-cursor"
+          stroke={goal ? "var(--accent)" : "var(--field-line)"}
+          strokeWidth="2"
+        >
           <path
             d={`M${cursor.x * w - 10} ${cursor.y * h}h20M${cursor.x * w} ${cursor.y * h - 10}v20`}
           />
@@ -174,14 +191,14 @@ export function Diagram({
             cx={point.x * w}
             cy={point.y * h}
             r="13"
-            fill="var(--accent)"
+            fill={goal ? "var(--accent)" : "var(--field-line)"}
             opacity=".18"
           />
           <circle
             cx={point.x * w}
             cy={point.y * h}
             r="6"
-            fill="var(--accent)"
+            fill={goal ? "var(--accent)" : "var(--field-line)"}
             stroke="var(--card)"
             strokeWidth="2"
           />

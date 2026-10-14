@@ -18,7 +18,8 @@ const workspace = crypto.randomUUID(),
   team = crypto.randomUUID(),
   opp = crypto.randomUUID(),
   game1 = crypto.randomUUID(),
-  game2 = crypto.randomUUID();
+  game2 = crypto.randomUUID(),
+  practice = crypto.randomUUID();
 const data = {
   teams: [
     { id: team, name: "Team" },
@@ -26,7 +27,8 @@ const data = {
   ],
   players: [],
   events: [],
-  games: [game1, game2].map((id) => ({
+  games: [game1, game2, practice].map((id) => ({
+    kind: id === practice ? "practice" : "game",
     id,
     team_id: team,
     opponent: "Test opponent",
@@ -55,6 +57,12 @@ assert.equal(
     .status,
   402,
 );
+assert.equal(
+  (await call("export", "POST", { gameId: practice, format: "xlsx" }, headers))
+    .status,
+  400,
+);
+assert.equal((await (await call("auth/me")).json()).freeGame, null);
 // Concurrent first-game requests can only award one of the two games.
 const downloads = await Promise.all(
   [game1, game2].map((gameId) =>

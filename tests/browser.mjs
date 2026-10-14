@@ -83,7 +83,7 @@ for (const [name, width, height] of [
     path: `test-results/landing-${name}.png`,
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Tracker", exact: true }).click();
+  await page.getByRole("button", { name: "Games", exact: true }).click();
   await page.screenshot({
     path: `test-results/tracker-${name}.png`,
     fullPage: true,

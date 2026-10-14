@@ -63,6 +63,7 @@ describe("tracked event safety", () => {
       team_id: first.teamId,
       opponent: "Opponent",
       opponent_team_id: opp,
+      kind: "game",
       date: "2027-03-01",
       location: "Homewood",
     });

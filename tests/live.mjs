@@ -106,7 +106,7 @@ await page.getByRole("heading", { name: "Player breakdown" }).waitFor();
 await context.setOffline(true);
 await page.reload();
 await page.getByRole("heading", { name: "Player breakdown" }).waitFor();
-await page.getByRole("button", { name: "Tracker", exact: true }).click();
+await page.getByRole("button", { name: "Games", exact: true }).click();
 await page.keyboard.press("p");
 await page
   .getByRole("button", { name: /^Field location/ })

@@ -40,6 +40,7 @@ export const gameSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   location: z.string().max(200),
   opponent_team_id: id,
+  kind: z.enum(["game", "practice"]).default("game"),
 });
 const coord = z.number().min(0).max(1);
 export const eventSchema = z
@@ -126,3 +127,7 @@ export function aggregate(players: Player[], events: Play[]) {
     };
   });
 }
+
+export type SessionKind = "game" | "practice";
+export const sessionKind = (session: { kind?: SessionKind }) =>
+  session.kind ?? "game";

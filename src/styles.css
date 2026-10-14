@@ -2250,3 +2250,17 @@ td small {
   overflow-y: auto;
   align-content: start;
 }
+.diagram.field {
+  aspect-ratio: 110/60;
+  --field-bg: #21663e;
+  --field-line: #f0faf2;
+  border-radius: 0;
+  background: var(--field-bg);
+}
+.hero-field .diagram.field {
+  --field-bg: #21663e;
+  --field-line: #f0faf2;
+}
+.diagram.field .keyboard-cursor {
+  stroke: var(--field-line);
+}
