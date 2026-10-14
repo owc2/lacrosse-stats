@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lacrosse-router",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-14",
+  "workers_dev": true,
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "PAGES_ORIGIN": "https://lacrosse-stats.pages.dev",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lacrosse-stats",
+      "database_id": "1056f7d3-956d-414d-a649-8475a2b360ba",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01,
+    },
+  },
+  "account_id": "7de9a0a4a99bd4550e2c1280702d5397",
+  "routes": [
+    {
+      "pattern": "avenyx.xyz/lacrosse",
+      "zone_name": "avenyx.xyz",
+    },
+    {
+      "pattern": "avenyx.xyz/lacrosse/*",
+      "zone_name": "avenyx.xyz",
+    },
+  ],
+}

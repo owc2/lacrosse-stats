@@ -1,0 +1,263 @@
+import { useEffect, useRef, useState } from "react";
+import { UserCircle, X, Check, LockKeyhole } from "lucide-react";
+import { billing, openAccount, refreshAccount, useAccount } from "../account";
+import { sync } from "../store";
+export function AccountButton() {
+  const account = useAccount();
+  const [open, setOpen] = useState(false),
+    [upgrade, setUpgrade] = useState(false);
+  useEffect(() => {
+    const handler = (e: Event) => {
+      setUpgrade((e as CustomEvent).detail?.upgrade ?? false);
+      setOpen(true);
+    };
+    window.addEventListener("lacrosse:account", handler);
+    return () => window.removeEventListener("lacrosse:account", handler);
+  }, []);
+  return (
+    <>
+      <button
+        className="account-button"
+        onClick={() => openAccount()}
+        aria-label={account.user ? "Your account" : "Sign in"}
+      >
+        <UserCircle size={18} />
+        <span>{account.user ? "Account" : "Sign in"}</span>
+      </button>
+      {open && (
+        <AccountModal upgrade={upgrade} onClose={() => setOpen(false)} />
+      )}
+    </>
+  );
+}
+function AccountModal({
+  upgrade,
+  onClose,
+}: {
+  upgrade: boolean;
+  onClose: () => void;
+}) {
+  const account = useAccount(),
+    dialog = useRef<HTMLDialogElement>(null);
+  const [register, setRegister] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  useEffect(() => {
+    dialog.current?.showModal();
+    return () => {};
+  }, []);
+  async function authenticate(form: HTMLFormElement) {
+    setBusy(true);
+    setError("");
+    const f = new FormData(form);
+    try {
+      const r = await fetch(
+        `/lacrosse/api/auth/${register ? "register" : "login"}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: f.get("email"),
+            password: f.get("password"),
+          }),
+        },
+      );
+      const result = (await r.json()) as { error: string };
+      if (!r.ok) throw Error(result.error);
+      await refreshAccount();
+      await sync();
+      onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to sign in");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function subscribe(path: "checkout" | "portal") {
+    setBusy(true);
+    try {
+      await billing(path);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to open billing");
+      setBusy(false);
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className="modal account-modal"
+      aria-labelledby="account-title"
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === dialog.current) onClose();
+      }}
+    >
+      <div className="section-title">
+        <span className="account-symbol">
+          <LockKeyhole size={20} />
+        </span>
+        <button
+          className="icon-button"
+          aria-label="Close account"
+          onClick={onClose}
+        >
+          <X size={20} />
+        </button>
+      </div>
+      {!account.user ? (
+        <>
+          <span className="eyebrow">YOUR GAME. YOUR ACCOUNT.</span>
+          <h2 id="account-title">
+            {register ? "Create your account." : "Sign in to download."}
+          </h2>
+          <p>
+            One game is on us. Keep tracking for free, then unlock unlimited
+            downloads for $20/month.
+          </p>
+          {(account.providers.google || account.providers.apple) && (
+            <div className="social-signin">
+              {account.providers.google && (
+                <a className="secondary" href="/lacrosse/api/auth/google">
+                  Continue with Google
+                </a>
+              )}
+              {account.providers.apple && (
+                <a className="secondary" href="/lacrosse/api/auth/apple">
+                  Continue with Apple
+                </a>
+              )}
+              <span className="hint">or use your email</span>
+            </div>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void authenticate(e.currentTarget);
+            }}
+          >
+            <label>
+              Email
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                maxLength={254}
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                aria-label="Password"
+                name="password"
+                autoComplete={register ? "new-password" : "current-password"}
+                required
+                minLength={12}
+                maxLength={128}
+              />
+              <span className="hint">At least 12 characters.</span>
+            </label>
+            <button className="primary auth-submit" disabled={busy}>
+              {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
+            </button>
+          </form>
+          <button
+            className="text-button"
+            disabled={busy}
+            onClick={() => {
+              setRegister(!register);
+              setError("");
+            }}
+          >
+            {register
+              ? "Already have an account? Sign in"
+              : "New here? Create an account"}
+          </button>
+        </>
+      ) : (
+        <>
+          <span className="eyebrow">
+            {account.subscribed ? "LACROSSE STATS PRO" : "YOUR NEXT CHAPTER"}
+          </span>
+          <h2 id="account-title">
+            {account.subscribed
+              ? "Every game. All yours."
+              : upgrade
+                ? "Keep every game."
+                : "Your account."}
+          </h2>
+          <p className="account-email">{account.user.email}</p>
+          <div className="plan">
+            <span>
+              {account.subscribed ? "Pro membership" : "Lacrosse Stats Pro"}
+            </span>
+            <strong>
+              $20<small>/ month</small>
+            </strong>
+            <p>Unlimited game and full-season spreadsheet downloads.</p>
+            <ul>
+              <li>
+                <Check size={16} />
+                Players, Events, and Games sheets
+              </li>
+              <li>
+                <Check size={16} />
+                XLSX and CSV downloads
+              </li>
+              <li>
+                <Check size={16} />
+                Cancel through the billing portal
+              </li>
+            </ul>
+          </div>
+          {!account.subscribed && (
+            <p className="hint">
+              {account.freeGame
+                ? "Your free game has been used. You can still download that same game again."
+                : "Your first game download is free. Choose a single game in Insights."}
+            </p>
+          )}
+          {account.subscribed ? (
+            <button
+              className="primary auth-submit"
+              disabled={busy}
+              onClick={() => void subscribe("portal")}
+            >
+              Manage subscription
+            </button>
+          ) : (
+            <>
+              <button
+                className="primary auth-submit"
+                disabled={busy || !account.billingReady}
+                onClick={() => void subscribe("checkout")}
+              >
+                Subscribe for $20/month
+              </button>
+              {!account.billingReady && (
+                <p className="hint billing-note">
+                  Subscriptions are coming soon. No payment is collected yet.
+                </p>
+              )}
+            </>
+          )}
+          <button
+            className="text-button"
+            disabled={busy}
+            onClick={async () => {
+              await fetch("/lacrosse/api/auth/logout", { method: "POST" });
+              await refreshAccount();
+              onClose();
+            }}
+          >
+            Sign out
+          </button>
+        </>
+      )}
+      <p className="account-error" role="alert">
+        {error}
+      </p>
+    </dialog>
+  );
+}

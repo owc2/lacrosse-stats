@@ -1,0 +1,3 @@
+/lacrosse/assets/* /assets/:splat 200
+/lacrosse/sw.js /sw.js 200
+/lacrosse/* /index.html 200

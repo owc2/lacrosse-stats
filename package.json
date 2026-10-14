@@ -1,0 +1,47 @@
+{
+  "name": "lacrosse-stats",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "vitest run",
+    "deploy:pages": "npm run build && wrangler pages deploy dist --project-name lacrosse-stats --branch main",
+    "deploy:worker": "wrangler deploy",
+    "api:dev": "wrangler dev",
+    "db:local": "wrangler d1 migrations apply lacrosse-stats --local",
+    "test:browser": "node tests/browser.mjs",
+    "format": "prettier --write src worker tests vite.config.ts vitest.config.ts wrangler.jsonc",
+    "test:a11y": "node tests/accessibility.mjs",
+    "test:video": "node tests/video.mjs",
+    "test:storage": "node tests/storage.mjs",
+    "test:paywall": "node tests/paywall.mjs"
+  },
+  "dependencies": {
+    "jose": "6.2.12",
+    "lucide-react": "0.468.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "stripe": "23.0.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@cloudflare/workers-types": "5.20261014.1",
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/vite": "4.3.3",
+    "@types/node": "^24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "prettier": "3.9.10",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vitest": "5.0.4",
+    "wrangler": "4.151.0"
+  }
+}

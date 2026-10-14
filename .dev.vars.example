@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local use. Never commit real secrets.
+STRIPE_SECRET_KEY=""
+STRIPE_WEBHOOK_SECRET=""
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+APPLE_CLIENT_ID=""
+APPLE_CLIENT_SECRET=""
