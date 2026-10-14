@@ -158,7 +158,8 @@ export function Tracker({ gameId }: { gameId: string }) {
             {game.opponent}
           </h1>
           <p>
-            {game.location || "Game tracker"} <span className="dot">·</span>{" "}
+            {game.location || (practice ? "Practice tracker" : "Game tracker")}{" "}
+            <span className="dot">·</span>{" "}
             {practice
               ? "Every rep. A clearer picture."
               : "Every play. A clearer picture."}
@@ -166,7 +167,11 @@ export function Tracker({ gameId }: { gameId: string }) {
         </div>
         <label className="secondary video-load">
           <Video size={18} />
-          {videoUrl ? "Change video" : "Load game video"}
+          {videoUrl
+            ? "Change video"
+            : practice
+              ? "Load practice video"
+              : "Load game video"}
           <input
             type="file"
             accept="video/*"
