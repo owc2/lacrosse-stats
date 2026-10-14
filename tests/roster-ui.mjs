@@ -68,6 +68,11 @@ assert.equal(
 );
 await page.reload();
 assert.equal(await page.locator(".player-grid>button").count(), 60);
+await page.getByRole("button", { name: "New game", exact: true }).click();
+assert.equal(
+  await page.getByLabel("School", { exact: true }).inputValue(),
+  "johns-hopkins-men-2027",
+);
 assert.equal(errors.length, 0);
 console.log(
   "School dropdown: 60 players, idempotent update, phone accessibility, game setup, player selection, reload preservation passed.",

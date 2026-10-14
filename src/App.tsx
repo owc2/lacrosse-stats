@@ -127,7 +127,11 @@ export default function App() {
             </button>
           </nav>
           <AccountButton />
-          <button className="nav-start" onClick={() => go("setup")}>
+          <button
+            className="nav-start"
+            aria-label="New game"
+            onClick={() => go("setup")}
+          >
             <Plus size={17} />
             <span>New game</span>
           </button>

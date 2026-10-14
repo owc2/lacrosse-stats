@@ -13,7 +13,12 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
       data.games[0]?.team_id ??
       "",
   );
-  const [schoolId, setSchoolId] = useState("");
+  const [schoolId, setSchoolId] = useState(
+    () =>
+      schoolRosters.find(
+        (s) => s.teamName === data.teams.find((t) => t.id === teamId)?.name,
+      )?.id ?? "",
+  );
   const [message, setMessage] = useState("");
   const roster = data.players.filter(
     (p) => p.team_id === teamId && !p.opponent,
@@ -21,6 +26,8 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
   function selectSchool(id: string) {
     if (!id) {
       setSchoolId("");
+      setTeamId("");
+      setMessage("");
       return;
     }
     const school = schoolRosters.find((s) => s.id === id);
@@ -46,6 +53,8 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
     if (!name) return;
     store.update((d) => ({ ...d, teams: [...d.teams, { id, name }] }));
     setTeamId(id);
+    setSchoolId("");
+    setMessage(`${name} created.`);
     form.reset();
   }
   function player(form: HTMLFormElement) {
@@ -215,7 +224,13 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
                 value={teamId}
                 onChange={(e) => {
                   setTeamId(e.target.value);
-                  setSchoolId("");
+                  setSchoolId(
+                    schoolRosters.find(
+                      (s) =>
+                        s.teamName ===
+                        data.teams.find((t) => t.id === e.target.value)?.name,
+                    )?.id ?? "",
+                  );
                 }}
               >
                 <option value="">Choose a team</option>
