@@ -10,6 +10,16 @@ export const situations = ["even", "man-up", "man-down"] as const;
 const id = z.string().uuid();
 const text = z.string().trim().min(1).max(120);
 export const teamSchema = z.object({ id, name: text });
+export const playerPositions = [
+  "Attack",
+  "Midfield",
+  "Defense",
+  "Goalie",
+  "LSM",
+  "F/O",
+  "SSDM",
+  "Attack/Midfield",
+] as const;
 export const playerSchema = z.object({
   id,
   team_id: id,
@@ -20,15 +30,7 @@ export const playerSchema = z.object({
     .min(1)
     .max(3)
     .regex(/^\d{1,3}$/),
-  position: z.enum([
-    "Attack",
-    "Midfield",
-    "Defense",
-    "Goalie",
-    "LSM",
-    "F/O",
-    "Opponent",
-  ]),
+  position: z.enum([...playerPositions, "Opponent"]),
   opponent: z.boolean(),
 });
 export const gameSchema = z.object({

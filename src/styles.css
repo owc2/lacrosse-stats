@@ -2218,3 +2218,35 @@ td small {
     padding: 8px 12px;
   }
 }
+.school-roster-picker {
+  padding: 0 0 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.school-roster-picker label {
+  margin-top: 0;
+}
+.school-roster-picker .secondary {
+  margin: 12px 0;
+}
+.roster-message {
+  font-size: 12px;
+  margin-top: 10px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.roster-message:empty {
+  display: none;
+}
+.roster-list {
+  max-height: 390px;
+  overflow-y: auto;
+}
+.setup-grid {
+  align-items: start;
+}
+.player-grid {
+  max-height: 340px;
+  overflow-y: auto;
+  align-content: start;
+}

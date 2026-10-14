@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Backup } from "./Backup";
 import { Plus, ArrowRight, Users, CalendarDays, Trash2 } from "lucide-react";
 import { store, useData } from "../store";
-import { uid, type Player } from "../model";
+import { schoolRosters, applySchoolRoster } from "../data/rosters";
+import { uid, playerPositions, type Player } from "../model";
 export function Setup({ onGame }: { onGame: (id: string) => void }) {
   const data = useData();
   const [teamId, setTeamId] = useState(
@@ -12,10 +13,32 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
       data.games[0]?.team_id ??
       "",
   );
+  const [schoolId, setSchoolId] = useState("");
   const [message, setMessage] = useState("");
   const roster = data.players.filter(
     (p) => p.team_id === teamId && !p.opponent,
   );
+  function selectSchool(id: string) {
+    if (!id) {
+      setSchoolId("");
+      return;
+    }
+    const school = schoolRosters.find((s) => s.id === id);
+    if (!school) return;
+    try {
+      const result = applySchoolRoster(store.get(), school);
+      store.update(() => result.data);
+      setSchoolId(id);
+      setTeamId(result.teamId);
+      setMessage(
+        `${school.school}: ${result.added} players added, ${result.updated} updated.${result.conflicts.length ? " Jersey conflicts kept unchanged: " + result.conflicts.join("; ") : ""}`,
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not load this roster",
+      );
+    }
+  }
   function team(form: HTMLFormElement) {
     const f = new FormData(form),
       id = uid(),
@@ -110,6 +133,51 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
             <Users size={20} />
             <h2>Your team</h2>
           </div>
+          <div className="school-roster-picker">
+            <label>
+              School
+              <select
+                aria-label="School"
+                value={schoolId}
+                onChange={(e) => selectSchool(e.target.value)}
+              >
+                <option value="">Custom team · enter manually</option>
+                {schoolRosters.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.school} · Men's Lacrosse · {s.season}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {schoolId ? (
+              <>
+                <p className="hint">
+                  {schoolRosters.find((s) => s.id === schoolId)?.players.length}{" "}
+                  players · 2027 supplied roster. Existing players and events
+                  are kept.
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => selectSchool(schoolId)}
+                >
+                  Update school roster
+                </button>
+                <p className="hint">
+                  SSDM: short-stick midfield · LSM: long-stick midfield · F/O:
+                  faceoff.
+                </p>
+              </>
+            ) : (
+              <p className="hint">
+                Choose a school to load its roster automatically, or create your
+                own team below.
+              </p>
+            )}
+            <p className="roster-message" role="status">
+              {message}
+            </p>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -145,7 +213,10 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
               Active team
               <select
                 value={teamId}
-                onChange={(e) => setTeamId(e.target.value)}
+                onChange={(e) => {
+                  setTeamId(e.target.value);
+                  setSchoolId("");
+                }}
               >
                 <option value="">Choose a team</option>
                 {data.teams
@@ -203,14 +274,7 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
                 <label>
                   Position
                   <select name="position">
-                    {[
-                      "Attack",
-                      "Midfield",
-                      "Defense",
-                      "Goalie",
-                      "LSM",
-                      "F/O",
-                    ].map((p) => (
+                    {playerPositions.map((p) => (
                       <option key={p}>{p}</option>
                     ))}
                   </select>
@@ -335,7 +399,6 @@ export function Setup({ onGame }: { onGame: (id: string) => void }) {
           )}
         </section>
       </div>
-      <p role="status">{message}</p>
       <Backup />
     </>
   );
