@@ -219,12 +219,12 @@ export async function authRoute(request: Request, env: Env): Promise<Response> {
   const provider = path.split("/")[0];
   if (!["google", "apple"].includes(provider))
     return respond({ error: "Not found" }, 404);
-  const clientId =
-      provider === "google" ? env.GOOGLE_CLIENT_ID : env.APPLE_CLIENT_ID,
-    clientSecret =
-      provider === "google"
-        ? env.GOOGLE_CLIENT_SECRET
-        : env.APPLE_CLIENT_SECRET;
+  const clientId = (
+      provider === "google" ? env.GOOGLE_CLIENT_ID : env.APPLE_CLIENT_ID
+    )?.trim(),
+    clientSecret = (
+      provider === "google" ? env.GOOGLE_CLIENT_SECRET : env.APPLE_CLIENT_SECRET
+    )?.trim();
   if (!clientId || !clientSecret)
     return respond({ error: "This sign-in provider is not configured." }, 503);
   const redirectUri = `${url.origin}/lacrosse/api/auth/${provider}/callback`;
@@ -308,9 +308,39 @@ export async function authRoute(request: Request, env: Env): Promise<Response> {
         : "https://appleid.apple.com/auth/token",
       { method: "POST", body },
     );
-    const tokens = (await tokenResponse.json()) as { id_token?: string };
-    if (!tokenResponse.ok || !tokens.id_token)
-      return respond({ error: "Unable to complete provider sign-in." }, 400);
+    const tokens = (await tokenResponse.json()) as {
+      id_token?: string;
+      error?: string;
+    };
+    if (!tokenResponse.ok || !tokens.id_token) {
+      // Provider descriptions may contain request details. Only expose known error codes.
+      const reason = [
+        "invalid_client",
+        "invalid_grant",
+        "redirect_uri_mismatch",
+        "unauthorized_client",
+      ].includes(tokens.error ?? "")
+        ? tokens.error!
+        : "token_exchange_failed";
+      console.error(
+        JSON.stringify({
+          message: "oauth_token_exchange_failed",
+          provider,
+          reason,
+          status: tokenResponse.status,
+        }),
+      );
+      const label = provider === "google" ? "Google" : "Apple";
+      const message =
+        reason === "invalid_client" || reason === "unauthorized_client"
+          ? `${label} rejected the app credentials. Update the matching client ID and client secret in Cloudflare Pages, redeploy, and start sign-in again.`
+          : reason === "invalid_grant"
+            ? `${label} sign-in expired or the authorization code was already used. Return to Lacrosse Stats and start sign-in again.`
+            : reason === "redirect_uri_mismatch"
+              ? `${label} callback URL does not match the app configuration. Check the authorized redirect URI.`
+              : `Unable to complete ${label} sign-in. Please start again.`;
+      return respond({ error: message, code: reason }, 400);
+    }
     const { payload } = await jwtVerify(
       tokens.id_token,
       provider === "google" ? googleKeys : appleKeys,
