@@ -9,21 +9,22 @@ const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(process.env.TEST_FRONT ?? "http://localhost:5173/lacrosse/");
-await page.getByRole("button", { name: "Start a game", exact: true }).click();
+await page.getByRole("button", { name: "New session" }).click();
+await page.getByRole("button", { name: /Track a game/ }).click();
 await page
   .getByLabel("School", { exact: true })
   .selectOption("johns-hopkins-men-2027");
 await page.getByText("Carson Brown", { exact: true }).waitFor();
 assert.equal(await page.locator(".roster-list>div").count(), 60);
 let snap = await page.evaluate(() =>
-  JSON.parse(localStorage.getItem("avenyx-lacrosse-v1")),
+  JSON.parse(sessionStorage.getItem("lacrosse-guest-session")),
 );
 const ids = snap.data.players.map((p) => p.id);
 await page
   .getByRole("button", { name: "Update school roster", exact: true })
   .click();
 snap = await page.evaluate(() =>
-  JSON.parse(localStorage.getItem("avenyx-lacrosse-v1")),
+  JSON.parse(sessionStorage.getItem("lacrosse-guest-session")),
 );
 assert.deepEqual(
   snap.data.players.map((p) => p.id),
@@ -68,7 +69,8 @@ assert.equal(
 );
 await page.reload();
 assert.equal(await page.locator(".player-grid>button").count(), 60);
-await page.getByRole("button", { name: "New game", exact: true }).click();
+await page.getByRole("button", { name: "New session" }).click();
+await page.getByRole("button", { name: /Track a game/ }).click();
 assert.equal(
   await page.getByLabel("School", { exact: true }).inputValue(),
   "johns-hopkins-men-2027",

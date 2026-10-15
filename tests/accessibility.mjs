@@ -25,8 +25,10 @@ for (const scheme of ["light", "dark"]) {
       await page.getByRole("button", { name: "Insights", exact: true }).click();
     if (view === "dictionary")
       await page.getByRole("button", { name: "Playbook", exact: true }).click();
-    if (view === "setup")
-      await page.getByRole("button", { name: "New game", exact: true }).click();
+    if (view === "setup") {
+      await page.getByRole("button", { name: "New session" }).click();
+      await page.getByRole("button", { name: /Track a game/ }).click();
+    }
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();

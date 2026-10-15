@@ -58,8 +58,9 @@ await page
   .click({ position: { x: 100, y: 100 } });
 const time = await page.evaluate(
   () =>
-    JSON.parse(localStorage.getItem("avenyx-lacrosse-v1")).data.events.at(-1)
-      .video_time,
+    JSON.parse(sessionStorage.getItem("lacrosse-guest-session")).data.events.at(
+      -1,
+    ).video_time,
 );
 assert(Math.abs(time - 0.75) < 0.1);
 await page.locator("video").evaluate((v) => {

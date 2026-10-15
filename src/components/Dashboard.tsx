@@ -36,7 +36,7 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
     setDownloadError("");
     try {
       await sync();
-      if (store.status() !== "Saved locally & in cloud")
+      if (store.status() !== "Saved to your account")
         throw Error(
           "Connect to the internet and sync this game before downloading.",
         );

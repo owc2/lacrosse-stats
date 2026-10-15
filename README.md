@@ -96,9 +96,9 @@ For Stripe and Google/Apple setup, see [ACCOUNT_SETUP.md](ACCOUNT_SETUP.md). **S
 
 ## Practical limits
 
-Data saves locally first and retries cloud sync when online. Offline revisits require an earlier successful online load. Spreadsheet downloads require a connection and session. Video files must be selected again after reload. Back up important data; browser storage can be cleared by the user or OS.
+Signed-in data saves locally first and retries account sync when online. An authenticated library must load online before editing; once loaded, recording can continue through a connection loss. Spreadsheet downloads require a connection and session. Video files must be selected again after reload. Back up important data; browser storage can be cleared by the user or OS.
 
-Use one active device per workspace: snapshot sync is last-write-wins, not multi-user conflict resolution. A workspace is linked to its account at first export; later cloud access requires its owner's session. Signing out leaves local data on the device. Email verification/password-reset delivery and provider account linking remain future work.
+Signed-in recordings belong to the authenticated account and load on other devices. Use one active editing device per account: snapshot sync is last-write-wins, not multi-user conflict resolution. Signing out hides that account's library. Guest recordings use tab-scoped sessionStorage, are never synced to D1, and disappear when the tab closes. Signing in transfers the current guest recordings into the account library. Email verification/password-reset delivery and provider account linking remain future work.
 
 Snapshot bounds are 8 MB, 100 teams, 3,000 players, 500 games, 20,000 events. Field coordinates are normalized 0–1 with attack to the right; goal placement is viewed by the shooter. Shots on goal = goals + saves. Defense is separate from offensive production. The Playbook documents all conventions.
 
@@ -108,6 +108,8 @@ Official references: [Pages Git integration](https://developers.cloudflare.com/p
 
 ## Games and practice
 
-Games and Practice have separate session pickers, timelines, and statistics. Practice uses sets instead of periods and supports the same field, goal, and local video tagging. Practice sessions do not appear in game spreadsheets or consume the free-game export allowance. Existing records remain games through migration `0003_practice_sessions.sql`.
+The large **New +** button opens a choice between Game and Practice. Both types appear in the account’s recording library and have separate timelines and statistics. Practice uses sets instead of periods and supports the same field, goal, and local video tagging. Practice sessions do not appear in game spreadsheets or consume the free-game export allowance. Existing records remain games through migration `0003_practice_sessions.sql`.
 
 The green SVG playing field uses a 110 × 60 yard coordinate system based on the supplied diagram: restraining lines 35 yards from each end, goals 15 yards from each end, three-yard crease radii, two-yard goal mouths, and wing lines ten yards from the sidelines. Only playing lines are drawn; dimension annotations and sideline facilities are omitted. Normalized event coordinates remain unchanged.
+
+Account storage checks: `TEST_BASE=http://localhost:8790 node tests/account-library.mjs`. Full browser flow: `TEST_FRONT=http://localhost:8790/lacrosse/ node tests/account-ui.mjs`. These create isolated test accounts; use a local Pages server for development. Guest reloads retain sessionStorage, but closing the tab ends the guest session. Social sign-in preserves the guest session through its same-tab redirect. Older account-owned cloud workspaces and their export entitlements migrate atomically on first library access; unclaimed historical device data can be imported explicitly after sign-in.

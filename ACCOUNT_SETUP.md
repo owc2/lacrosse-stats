@@ -2,15 +2,15 @@
 
 ## Current behavior
 
-- Tracking remains free and works locally/offline.
+- Tracking remains free. Guests use a temporary tab-scoped session and never write recordings to D1. Sign in to transfer the current recording into a private account library. Once loaded, account recordings can continue offline and sync on reconnection.
 - XLSX and CSV downloads require an email/password account and an internet connection.
 - Each account gets one free game. Its XLSX and CSV can be downloaded repeatedly; another game or a multi-game season requires an active Pro subscription.
 - The server enforces the allowance atomically in D1; clearing localStorage or calling the export endpoint directly does not reset it. Creating additional accounts is not the same as resetting an existing account's allowance.
 - Pro is **USD $20/month**, automatically recurring, with unlimited game/season downloads. There is no trial subscription or automatic charge for the free game.
 - Stripe is deliberately not configured yet. The app displays “Subscriptions are coming soon” and cannot collect a payment. Both Stripe secrets are required before Checkout is enabled.
-- Google and Apple integrations are implemented but their buttons appear only after the corresponding provider credentials are configured. Email/password accounts already work.
+- Google, Apple, and email sign-in choices are displayed. Google and Apple require the provider credentials below; until configured, their buttons explain that email is available. Email/password sign-in works now.
 - Email accounts currently use salted PBKDF2 hashes, 12–128-character passwords, hashed server-side session tokens, 30-day HttpOnly/Secure/SameSite cookies, and login/register rate limits. Email verification and password-reset email delivery are not implemented yet; use a password manager. Google/Apple accounts require verified email claims.
-- A workspace is linked to its owner at the first successful export. Subsequent cloud reads/writes require that account's session. The device retains its local data on sign-out; use a private device, or clear/transfer the workspace before sharing the browser. Multi-account workspace switching and team sharing are future features.
+- Every signed-in account has its own library, selected server-side from the session. Signing out hides the account library and starts a fresh temporary guest session. Signing in on another device loads the same recordings. Existing account-owned libraries and free-game entitlements migrate automatically; the home screen offers an explicit import for older device recordings. Account caches stay separate; team sharing and conflict-aware multi-device editing remain future work.
 
 ## GitHub → the existing Cloudflare host
 
@@ -84,7 +84,7 @@ The Stripe integration code and signed-webhook validation are included, but live
    npx wrangler pages secret put GOOGLE_CLIENT_SECRET --project-name lacrosse-stats
    ```
 
-6. Reload the app. The Google button will appear. Test sign-in with a Google account and verify `/auth/me` reports its email.
+6. Redeploy the Pages project after setting secrets (push to `main`, or use Cloudflare’s Retry deployment). Reload the app and test the Google button. Verify `/auth/me` reports its email.
 
 The integration uses authorization code + PKCE, one-use state tied to a secure browser cookie, nonce checking, and Google-signed ID token validation. Existing email accounts are not silently linked to a provider: use the sign-in method originally selected for that email.
 
@@ -111,7 +111,7 @@ Apple requires an Apple Developer account with Sign in with Apple configured.
 
    For `APPLE_CLIENT_ID`, paste the Services ID. The generated secret expires after 90 days; rotate it before expiry using the same process.
 
-6. Reload and test the Apple button. Apple posts its authorization response; the implementation checks one-use state, nonce, issuer, audience, signature, and verified email. Hide My Email addresses are accepted as separate accounts.
+6. Redeploy the Pages project after setting secrets, then reload and test the Apple button. Apple posts its authorization response; the implementation checks one-use state, nonce, issuer, audience, signature, and verified email. Hide My Email addresses are accepted as separate accounts.
 
 Google/Apple live sign-in cannot be tested until you configure provider credentials. Credentials belong in Pages secrets, not GitHub source. Provider setup and Apple membership requirements are controlled by those services.
 

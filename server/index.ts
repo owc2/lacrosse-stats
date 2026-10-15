@@ -4,42 +4,7 @@ import { authRoute, userFor, respond } from "./auth";
 import { billingRoute } from "./billing";
 import { protectedExport } from "./exports";
 import { dataSchema } from "./validation";
-const tables = ["teams", "players", "games", "events"] as const;
-const columns = {
-  teams: ["id", "name"],
-  players: ["id", "team_id", "name", "number", "position", "opponent"],
-  games: [
-    "id",
-    "team_id",
-    "opponent",
-    "opponent_team_id",
-    "date",
-    "location",
-    "kind",
-  ],
-  events: [
-    "id",
-    "game_id",
-    "player_id",
-    "opponent_player_id",
-    "team_id",
-    "side",
-    "type",
-    "period",
-    "clock",
-    "video_time",
-    "field_x",
-    "field_y",
-    "goal_x",
-    "goal_y",
-    "shot_type",
-    "result",
-    "situation",
-    "beat_defender",
-    "notes",
-    "created_at",
-  ],
-};
+import { tables, columns, accountWorkspace } from "./workspace";
 const json = (data: unknown, status = 200) =>
   Response.json(data, {
     status,
@@ -71,18 +36,6 @@ async function limitedJSON(request: Request) {
   }
   return JSON.parse(new TextDecoder().decode(all));
 }
-async function authorizeWorkspace(request: Request) {
-  // Replace this boundary with Access JWT verification or user/team authorization in v2.
-  const key = request.headers.get("X-Workspace-Key");
-  if (!key || !/^[0-9a-f-]{36}$/i.test(key)) return null;
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(key),
-  );
-  return Array.from(new Uint8Array(hash), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
-}
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -103,9 +56,16 @@ export default {
       if (url.pathname.startsWith("/lacrosse/api/billing/"))
         return await billingRoute(request, env);
       if (url.pathname === "/lacrosse/api/export") {
-        const workspace = await authorizeWorkspace(request);
-        if (!workspace)
-          return respond({ error: "Workspace key required" }, 401);
+        const user = await userFor(request, env);
+        if (!user)
+          return respond(
+            {
+              error: "Sign in to download your spreadsheet.",
+              code: "AUTH_REQUIRED",
+            },
+            401,
+          );
+        const workspace = await accountWorkspace(user, env);
         return await protectedExport(request, env, workspace);
       }
       if (url.pathname === "/lacrosse/api/health")
@@ -116,21 +76,24 @@ export default {
         });
       if (url.pathname !== "/lacrosse/api/sync")
         return json({ error: "Not found" }, 404);
-      const workspace = await authorizeWorkspace(request);
-      if (!workspace) return json({ error: "Workspace key required" }, 401);
-      const owner = await env.DB.prepare(
-        "SELECT user_id FROM workspace_owners WHERE workspace=?",
-      )
-        .bind(workspace)
-        .first<{ user_id: string }>();
-      if (owner && (await userFor(request, env))?.id !== owner.user_id)
+      const user = await userFor(request, env);
+      if (!user)
         return respond(
           {
-            error: "Sign in to the account that owns this workspace.",
+            error: "Guest sessions are temporary. Sign in to save recordings.",
             code: "AUTH_REQUIRED",
           },
           401,
         );
+      if (
+        request.headers.has("X-Account-Id") &&
+        request.headers.get("X-Account-Id") !== user.id
+      )
+        return respond(
+          { error: "Account changed. Reload your recordings." },
+          409,
+        );
+      const workspace = await accountWorkspace(user, env);
       if (request.method === "GET") {
         const result = await env.DB.batch<Record<string, unknown>>(
           tables.map((t) =>

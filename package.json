@@ -19,7 +19,9 @@
     "test:storage": "node tests/storage.mjs",
     "test:paywall": "node tests/paywall.mjs",
     "deploy:router": "wrangler deploy --config wrangler.router.jsonc",
-    "types": "wrangler types server/env.d.ts --include-runtime false && wrangler types router/env.d.ts --config wrangler.router.jsonc --env-interface RouterEnv --include-runtime false"
+    "types": "wrangler types server/env.d.ts --include-runtime false && wrangler types router/env.d.ts --config wrangler.router.jsonc --env-interface RouterEnv --include-runtime false",
+    "test:accounts": "node tests/account-library.mjs",
+    "test:account-ui": "node tests/account-ui.mjs"
   },
   "dependencies": {
     "jose": "6.2.12",

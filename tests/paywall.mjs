@@ -38,7 +38,7 @@ const data = {
   })),
 };
 const headers = { "X-Workspace-Key": workspace };
-assert.equal((await call("sync", "PUT", data, headers)).status, 200);
+assert.equal((await call("sync", "PUT", data, headers)).status, 401);
 assert.equal(
   (await call("export", "POST", { gameId: game1, format: "xlsx" }, headers))
     .status,
@@ -52,6 +52,7 @@ cookie = res.headers.get("set-cookie").split(";")[0];
 const account = await (await call("auth/me")).json();
 assert.equal(account.user.email, email);
 assert.equal(account.billingReady, false);
+assert.equal((await call("sync", "PUT", data, headers)).status, 200);
 assert.equal(
   (await call("export", "POST", { gameId: "", format: "xlsx" }, headers))
     .status,

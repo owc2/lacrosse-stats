@@ -1,5 +1,6 @@
+import { useAccount, openAccount } from "./account";
 import { AccountButton } from "./components/Account";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -21,6 +22,7 @@ import { sessionKind } from "./model";
 import { Dashboard } from "./components/Dashboard";
 import { Dictionary } from "./components/Dictionary";
 type View =
+  | "new"
   | "home"
   | "setup"
   | "tracker"
@@ -31,11 +33,14 @@ type View =
   | "dashboard"
   | "dictionary";
 export default function App() {
+  const account = useAccount();
+  const [importError, setImportError] = useState("");
   const data = useData(),
     status = useStatus();
   const [view, setView] = useState<View>(
     () =>
       ([
+        "new",
         "setup",
         "tracker",
         "games",
@@ -54,15 +59,20 @@ export default function App() {
   const [practice, setPractice] = useState(
     data.games.filter((g) => sessionKind(g) === "practice").at(-1)?.id ?? "",
   );
-  const practiceView = view.startsWith("practice");
   const [isDemo, setIsDemo] = useState(
-    localStorage.getItem("lacrosse-demo") === "yes",
+    sessionStorage.getItem("lacrosse-demo") === "yes",
   );
+  useEffect(() => {
+    if (account.user) {
+      setIsDemo(false);
+      sessionStorage.removeItem("lacrosse-demo");
+    }
+  }, [account.user?.id]);
   function go(v: View) {
-    if (v === "setup" && isDemo) {
+    if ((v === "setup" || v === "practice-setup") && isDemo && !account.user) {
       store.update(() => ({ teams: [], players: [], games: [], events: [] }));
       setIsDemo(false);
-      localStorage.removeItem("lacrosse-demo");
+      sessionStorage.removeItem("lacrosse-demo");
       setGame("");
     }
     setView(v);
@@ -89,7 +99,7 @@ export default function App() {
     const d = demoData();
     store.update(() => d);
     setIsDemo(true);
-    localStorage.setItem("lacrosse-demo", "yes");
+    sessionStorage.setItem("lacrosse-demo", "yes");
     start(d.games[0].id);
   }
   if (store.issue())
@@ -133,24 +143,14 @@ export default function App() {
           </button>
           <nav aria-label="Main navigation">
             <button
-              className={
-                view === "tracker" || view === "games" || view === "setup"
-                  ? "nav-active"
-                  : ""
-              }
-              onClick={() => (game ? go("games") : go("setup"))}
-            >
-              Games
-            </button>
-            <button
-              className={practiceView ? "nav-active" : ""}
-              onClick={() => go("practice")}
-            >
-              Practice
-            </button>
-            <button
               className={view === "dashboard" ? "nav-active" : ""}
-              onClick={() => go("dashboard")}
+              onClick={() =>
+                go(
+                  view.startsWith("practice")
+                    ? "practice-insights"
+                    : "dashboard",
+                )
+              }
             >
               Insights
             </button>
@@ -164,11 +164,11 @@ export default function App() {
           <AccountButton />
           <button
             className="nav-start"
-            aria-label={practiceView ? "New practice" : "New game"}
-            onClick={() => go(practiceView ? "practice-setup" : "setup")}
+            aria-label="New session"
+            onClick={() => go("new")}
           >
-            <Plus size={17} />
-            <span>{practiceView ? "New practice" : "New game"}</span>
+            <span>New</span>
+            <Plus size={22} />
           </button>
         </div>
       </header>
@@ -192,9 +192,8 @@ export default function App() {
                   More time understanding the game.
                 </p>
                 <div className="hero-actions">
-                  <button className="primary large" onClick={() => go("setup")}>
-                    Start a game
-                    <ArrowRight size={19} />
+                  <button className="primary large" onClick={() => go("new")}>
+                    New <Plus size={22} />
                   </button>
                   <button className="text-button" onClick={demo}>
                     {data.games.some((g) => sessionKind(g) === "game")
@@ -271,6 +270,66 @@ export default function App() {
                 </div>
               </div>
             </section>
+            {account.user && store.hasLegacy() && (
+              <section className="recording-library">
+                <h2>Previous device recordings</h2>
+                <p>
+                  Import recordings saved by the earlier app into this account.
+                </p>
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    try {
+                      store.importLegacy();
+                    } catch (e) {
+                      setImportError(
+                        e instanceof Error
+                          ? e.message
+                          : "Unable to import recordings",
+                      );
+                    }
+                  }}
+                >
+                  Import device recordings
+                </button>
+                <p role="alert">{importError}</p>
+              </section>
+            )}
+            {data.games.length > 0 && (
+              <section className="recording-library">
+                <div className="section-title">
+                  <h2>
+                    {account.user
+                      ? "Your recordings"
+                      : "This session’s recordings"}
+                  </h2>
+                </div>
+                <p>
+                  {account.user
+                    ? "Saved to your account. Select a recording to continue."
+                    : "Temporary until you close this tab. Sign in to keep your recordings."}
+                </p>
+                <div className="session-choices">
+                  {data.games.map((g) => (
+                    <button
+                      className="card session-choice"
+                      key={g.id}
+                      onClick={() =>
+                        sessionKind(g) === "practice"
+                          ? startPractice(g.id)
+                          : start(g.id)
+                      }
+                    >
+                      <span className="eyebrow">{sessionKind(g)}</span>
+                      <h3>{g.opponent}</h3>
+                      <span>
+                        {g.date} <ArrowRight size={18} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             <section className="feature-strip">
               {[
                 [
@@ -321,7 +380,7 @@ export default function App() {
                       events: [],
                     }));
                     setIsDemo(false);
-                    localStorage.removeItem("lacrosse-demo");
+                    sessionStorage.removeItem("lacrosse-demo");
                     setGame("");
                     go("setup");
                   }}
@@ -329,6 +388,54 @@ export default function App() {
                   Clear demo & create my team
                 </button>
               </div>
+            )}
+            {!account.user && (
+              <div className="guest-notice">
+                <span>
+                  Guest recordings are temporary until this tab closes.
+                </span>
+                <button className="text-button" onClick={() => openAccount()}>
+                  Sign in to save
+                </button>
+              </div>
+            )}
+            {view === "new" && (
+              <section className="new-session">
+                <span className="eyebrow">START SOMETHING NEW</span>
+                <h1>What are you tracking?</h1>
+                <p>
+                  Choose a game or a practice. Your roster is ready for either.
+                </p>
+                <div className="session-choices">
+                  <button
+                    className="card session-choice"
+                    onClick={() => go("setup")}
+                  >
+                    <Target size={28} />
+                    <h2>Game</h2>
+                    <p>
+                      Track a matchup, log every play, and build game
+                      statistics.
+                    </p>
+                    <span>
+                      Track a game <ArrowRight size={20} />
+                    </span>
+                  </button>
+                  <button
+                    className="card session-choice"
+                    onClick={() => go("practice-setup")}
+                  >
+                    <BarChart3 size={28} />
+                    <h2>Practice</h2>
+                    <p>
+                      Capture reps, shot placement, and progress in training.
+                    </p>
+                    <span>
+                      Track practice <ArrowRight size={20} />
+                    </span>
+                  </button>
+                </div>
+              </section>
             )}
             {view === "setup" && <Setup onGame={start} />}{" "}
             {(view === "tracker" || view === "games") && (

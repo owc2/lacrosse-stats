@@ -2264,3 +2264,76 @@ td small {
 .diagram.field .keyboard-cursor {
   stroke: var(--field-line);
 }
+
+/* One entry point for both recording types. */
+.nav-start {
+  min-width: 108px;
+  min-height: 52px;
+  font-size: 17px;
+}
+.recording-library {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 36px 26px;
+}
+.session-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 28px;
+}
+.session-choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 32px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.session-choice:hover {
+  transform: translateY(-2px);
+  border-color: var(--ink);
+}
+.session-choice h2,
+.session-choice h3 {
+  margin: 18px 0 12px;
+}
+.session-choice > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.new-session {
+  max-width: 900px;
+  margin: 45px auto 80px;
+}
+.guest-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-bottom: 24px;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .session-choices {
+    grid-template-columns: 1fr;
+  }
+  .session-choice {
+    padding: 24px;
+  }
+  .nav-start {
+    min-width: 90px;
+  }
+  .nav-start span {
+    display: inline;
+  }
+  .guest-notice {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

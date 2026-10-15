@@ -108,27 +108,34 @@ function AccountModal({
         <>
           <span className="eyebrow">YOUR GAME. YOUR ACCOUNT.</span>
           <h2 id="account-title">
-            {register ? "Create your account." : "Sign in to download."}
+            {register ? "Create your account." : "Sign in to save your games."}
           </h2>
           <p>
-            One game is on us. Keep tracking for free, then unlock unlimited
-            downloads for $20/month.
+            Save recordings to your account and pick them up on another device.
+            One game download is free, then unlock unlimited downloads for
+            $20/month.
           </p>
-          {(account.providers.google || account.providers.apple) && (
-            <div className="social-signin">
-              {account.providers.google && (
-                <a className="secondary" href="/lacrosse/api/auth/google">
-                  Continue with Google
-                </a>
-              )}
-              {account.providers.apple && (
-                <a className="secondary" href="/lacrosse/api/auth/apple">
-                  Continue with Apple
-                </a>
-              )}
-              <span className="hint">or use your email</span>
-            </div>
-          )}
+          <div className="social-signin">
+            {(["google", "apple"] as const).map((provider) => (
+              <button
+                key={provider}
+                className="secondary"
+                disabled={busy}
+                onClick={() => {
+                  if (!account.providers[provider]) {
+                    setError(
+                      `${provider === "google" ? "Google" : "Apple"} sign-in is awaiting provider setup. Please use email for now.`,
+                    );
+                    return;
+                  }
+                  location.assign(`/lacrosse/api/auth/${provider}`);
+                }}
+              >
+                Continue with {provider === "google" ? "Google" : "Apple"}
+              </button>
+            ))}
+            <span className="hint">or continue with email</span>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -246,7 +253,16 @@ function AccountModal({
             className="text-button"
             disabled={busy}
             onClick={async () => {
-              await fetch("/lacrosse/api/auth/logout", { method: "POST" });
+              setBusy(true);
+              await sync();
+              const response = await fetch("/lacrosse/api/auth/logout", {
+                method: "POST",
+              });
+              if (!response.ok) {
+                setError("Unable to sign out. Please try again.");
+                setBusy(false);
+                return;
+              }
               await refreshAccount();
               onClose();
             }}

@@ -17,8 +17,8 @@ export function SessionView({
   const data = useData(),
     sessions = data.games.filter((g) => sessionKind(g) === kind),
     practice = kind === "practice";
-  if (!sessions.some((g) => g.id === id))
-    return <Setup kind={kind} onGame={onSelect} />;
+  const selected = sessions.some((g) => g.id === id) ? id : sessions.at(-1)?.id;
+  if (!selected) return <Setup kind={kind} onGame={onSelect} />;
   return (
     <>
       <div className="game-picker">
@@ -26,7 +26,7 @@ export function SessionView({
           {practice ? "Current practice" : "Current game"}
           <select
             aria-label={practice ? "Current practice" : "Current game"}
-            value={id}
+            value={selected}
             onChange={(e) => onSelect(e.target.value)}
           >
             {sessions.map((g) => (
@@ -42,7 +42,7 @@ export function SessionView({
           <ArrowRight size={16} />
         </button>
       </div>
-      <Tracker key={id} gameId={id} />
+      <Tracker key={selected} gameId={selected} />
     </>
   );
 }

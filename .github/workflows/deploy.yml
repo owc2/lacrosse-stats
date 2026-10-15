@@ -30,3 +30,4 @@ jobs:
             sleep 1
           done
           npm run test:paywall
+          TEST_BASE=http://localhost:8787 npm run test:accounts

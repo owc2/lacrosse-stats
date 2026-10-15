@@ -1,3 +1,4 @@
+import { setAccount } from "./store";
 import { useSyncExternalStore } from "react";
 export interface AccountState {
   user: { id: string; email: string } | null;
@@ -23,11 +24,17 @@ export function useAccount() {
     () => state,
   );
 }
+let refreshVersion = 0;
 export async function refreshAccount() {
+  const version = ++refreshVersion;
   try {
     const r = await fetch("/lacrosse/api/auth/me");
     if (r.ok) {
-      state = await r.json();
+      const next: AccountState = await r.json();
+      if (version !== refreshVersion) return;
+      await setAccount(next.user?.id ?? null);
+      if (version !== refreshVersion) return;
+      state = next;
       listeners.forEach((fn) => fn());
     }
   } catch {

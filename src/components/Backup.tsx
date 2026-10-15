@@ -12,8 +12,9 @@ export function Backup() {
           another browser.
         </p>
         <p className="hint">
-          Backups contain your private cloud workspace key. Keep them somewhere
-          safe. Restoring replaces this device’s data.
+          Backups contain your roster and recordings. Keep them somewhere safe.
+          Restoring replaces the current library and saves it to your account
+          when signed in.
         </p>
       </div>
       <div className="backup-actions">
