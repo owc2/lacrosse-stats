@@ -112,8 +112,6 @@ function AccountModal({
           </h2>
           <p>
             Save recordings to your account and pick them up on another device.
-            One game download is free, then unlock unlimited downloads for
-            $20/month.
           </p>
           <div className="social-signin">
             {(["google", "apple"] as const).map((provider) => (
