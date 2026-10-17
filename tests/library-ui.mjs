@@ -98,7 +98,7 @@ await page.getByRole("button", { name: "Your account" }).waitFor();
 await page.getByRole("button", { name: "Your account" }).click();
 assert.deepEqual(
   await page.locator("#account-navigation > button").allTextContents(),
-  ["My games", "My teams", "Subscriptions"],
+  ["My games", "My teams", "Subscriptions", "Log out"],
 );
 await page.getByRole("button", { name: "My games", exact: true }).click();
 await page.getByRole("heading", { name: "My games", exact: true }).waitFor();
@@ -162,14 +162,11 @@ assert.equal(download.status(), 200);
 const bytes = await download.body();
 await page.getByRole("button", { name: "Your account" }).click();
 await page.getByRole("button", { name: "My games", exact: true }).click();
-await page
-  .locator('input[type="file"]')
-  .setInputFiles({
-    name: "saved-game.xlsx",
-    mimeType:
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    buffer: bytes,
-  });
+await page.locator('input[type="file"]').setInputFiles({
+  name: "saved-game.xlsx",
+  mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  buffer: bytes,
+});
 await page.getByRole("heading", { name: "Ready to import" }).waitFor();
 await page.getByRole("button", { name: "Add to my games" }).click();
 await page.getByText("Imported 1 recording.", { exact: true }).waitFor();

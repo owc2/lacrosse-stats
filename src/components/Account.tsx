@@ -9,6 +9,8 @@ export function AccountButton({
 }) {
   const account = useAccount();
   const [menu, setMenu] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false),
+    [logoutError, setLogoutError] = useState("");
   const menuRoot = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -77,6 +79,38 @@ export function AccountButton({
                 {title}
               </button>
             ))}
+            <button
+              disabled={loggingOut}
+              onClick={async () => {
+                setLoggingOut(true);
+                setLogoutError("");
+                try {
+                  await sync();
+                  const response = await fetch("/lacrosse/api/auth/logout", {
+                    method: "POST",
+                  });
+                  if (!response.ok)
+                    throw Error("Unable to log out. Please try again.");
+                  await refreshAccount();
+                  setMenu(false);
+                } catch (error) {
+                  setLogoutError(
+                    error instanceof Error
+                      ? error.message
+                      : "Unable to log out. Please try again.",
+                  );
+                } finally {
+                  setLoggingOut(false);
+                }
+              }}
+            >
+              {loggingOut ? "Logging out…" : "Log out"}
+            </button>
+            {logoutError && (
+              <p role="alert" className="account-error">
+                {logoutError}
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -251,7 +285,7 @@ function AccountModal({
               {account.subscribed ? "Pro membership" : "Lacrosse Stats Pro"}
             </span>
             <strong>
-              $20<small>/ month</small>
+              $29.99<small>/ month</small>
             </strong>
             <p>Unlimited game and full-season spreadsheet downloads.</p>
             <ul>
@@ -291,7 +325,7 @@ function AccountModal({
                 disabled={busy || !account.billingReady}
                 onClick={() => void subscribe("checkout")}
               >
-                Subscribe for $20/month
+                Subscribe for $29.99/month
               </button>
               {!account.billingReady && (
                 <p className="hint billing-note">
@@ -342,7 +376,7 @@ export function Subscriptions() {
         <p>{account.user?.email}</p>
         <div className="plan">
           <strong>
-            $20<small>/ month</small>
+            $29.99<small>/ month</small>
           </strong>
           <p>
             Unlimited game and full-season spreadsheet downloads. Tracking is
@@ -375,7 +409,7 @@ export function Subscriptions() {
             ? "Opening…"
             : account.subscribed
               ? "Manage subscription"
-              : "Subscribe for $20/month"}
+              : "Subscribe for $29.99/month"}
         </button>
         {!account.billingReady && (
           <p className="hint">

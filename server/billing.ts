@@ -133,7 +133,7 @@ export async function billingRoute(request: Request, env: Env) {
           quantity: 1,
           price_data: {
             currency: "usd",
-            unit_amount: 2000,
+            unit_amount: 2999,
             recurring: { interval: "month" },
             product_data: {
               name: "Lacrosse Stats Pro",
@@ -147,7 +147,7 @@ export async function billingRoute(request: Request, env: Env) {
     },
     {
       // Give repeated clicks and network retries the same Checkout session.
-      idempotencyKey: `checkout-${user.id}-${Math.floor(Date.now() / 1800000)}`,
+      idempotencyKey: `checkout-2999-v2-${user.id}-${Math.floor(Date.now() / 1800000)}`,
     },
   );
   return respond({ url: checkout.url });

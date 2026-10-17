@@ -112,7 +112,7 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
                 ? "Pro · Unlimited downloads"
                 : account.user
                   ? account.freeGame
-                    ? "Free game used · $20/month for unlimited downloads"
+                    ? "Free game used · $29.99/month for unlimited downloads"
                     : "Your first game download is free"
                   : "Sign in to download one game free"}
             </span>

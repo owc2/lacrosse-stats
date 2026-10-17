@@ -1,4 +1,6 @@
-# Accounts, $20/month billing, and GitHub deployments
+# Accounts, $29.99/month billing, and GitHub deployments
+
+For the current remaining setup checklist and Checkout Studio status, use [STRIPE_INTEGRATION_TODO.md](STRIPE_INTEGRATION_TODO.md).
 
 ## Current behavior
 
@@ -6,7 +8,7 @@
 - XLSX and CSV downloads require an email/password account and an internet connection.
 - Each account gets one free game. Its XLSX and CSV can be downloaded repeatedly; another game or a multi-game season requires an active Pro subscription.
 - The server enforces the allowance atomically in D1; clearing localStorage or calling the export endpoint directly does not reset it. Creating additional accounts is not the same as resetting an existing account's allowance.
-- Pro is **USD $20/month**, automatically recurring, with unlimited game/season downloads. There is no trial subscription or automatic charge for the free game.
+- Pro is **USD $29.99/month**, automatically recurring, with unlimited game/season downloads. There is no trial subscription or automatic charge for the free game.
 - Stripe is not configured yet. The app displays “Subscriptions are coming soon” and cannot collect a payment. Both Stripe secrets are required before Checkout is enabled.
 - Google and email/password sign-in are available. The Apple sign-in option has been removed.
 - Email accounts currently use salted PBKDF2 hashes, 12–128-character passwords, hashed server-side session tokens, 30-day HttpOnly/Secure/SameSite cookies, and login/register rate limits. Email verification and password-reset email delivery are not implemented yet; use a password manager. Google accounts require verified email claims.
@@ -61,8 +63,8 @@ Beginner walkthrough: [STRIPE_SETUP.md](STRIPE_SETUP.md).
    ```
 
 6. Enable Stripe's **Customer Portal** and allow subscription cancellation. The app's **Manage subscription** button opens that portal.
-7. No manually created Stripe Price is required: the server creates Checkout with fixed USD 2000 cents, monthly recurrence, and product name `Lacrosse Stats Pro`. Any pricing change must be made server-side in `server/billing.ts` and in the displayed plan text.
-8. Sign in, use the free game, and attempt a second game. Choose **Subscribe for $20/month**. Complete a test payment, return to Insights, and wait for the verified webhook to grant Pro. Refresh if the webhook is still in transit. Returning from Checkout alone does not grant access.
+7. No manually created Stripe Price is required: the server creates Checkout with fixed USD 2999 cents, monthly recurrence, and product name `Lacrosse Stats Pro`. Any pricing change must be made server-side in `server/billing.ts` and in the displayed plan text.
+8. Sign in, use the free game, and attempt a second game. Choose **Subscribe for $29.99/month**. Complete a test payment, return to Insights, and wait for the verified webhook to grant Pro. Refresh if the webhook is still in transit. Returning from Checkout alone does not grant access.
 9. Verify unlimited downloads, cancellation through the portal, and loss of entitlement after Stripe marks the subscription inactive. Cancellation at period end remains active until the paid period ends. `past_due`, `unpaid`, canceled, and incomplete subscriptions do not grant Pro.
 10. Replace the test secret key and test endpoint signing secret with their live equivalents when ready to charge customers. Configure live-mode webhooks and the live customer portal separately. Both secrets must be live-mode values together.
 

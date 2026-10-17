@@ -90,7 +90,7 @@ export async function protectedExport(
     return respond(
       {
         error:
-          "Your free game has been used. Subscribe for $20/month to download more games.",
+          "Your free game has been used. Subscribe for $29.99/month to download more games.",
         code: "SUBSCRIPTION_REQUIRED",
       },
       402,
@@ -152,7 +152,7 @@ export async function protectedExport(
       return respond(
         {
           error:
-            "Your free game has been used. Subscribe for $20/month to download more games.",
+            "Your free game has been used. Subscribe for $29.99/month to download more games.",
           code: "SUBSCRIPTION_REQUIRED",
         },
         402,

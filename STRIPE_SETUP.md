@@ -1,6 +1,8 @@
 # Connect Stripe to Lacrosse Stats
 
-The integration is ready for **USD $20 per month**, with one free game export per account before a subscription is required. Tracking remains free. Prices are shown when upgrading, not while signing up. Stripe is not connected yet, so the site cannot collect payments.
+For the current remaining setup checklist and Checkout Studio status, use [STRIPE_INTEGRATION_TODO.md](STRIPE_INTEGRATION_TODO.md).
+
+The integration is ready for **USD $29.99 per month**, with one free game export per account before a subscription is required. Tracking remains free. Prices are shown when upgrading, not while signing up. Stripe is not connected yet, so the site cannot collect payments.
 
 ## 1. Create and activate your Stripe account
 
@@ -8,7 +10,7 @@ The integration is ready for **USD $20 per month**, with one free game export pe
 2. Choose **Activate payments** or complete the account setup checklist. Stripe will ask for your business details, identity verification, and a bank account for payouts. Enter these directly in Stripe.
 3. You can test the integration in a Stripe sandbox/test mode while activation is pending. Real payments require an activated account.
 
-You do **not** need to create a product, payment link, or recurring price. The app creates the $20/month subscription through Stripe Checkout. Do not paste API keys, bank details, or identity documents into chat or GitHub.
+You do **not** need to create a product, payment link, or recurring price. The app creates the $29.99/month subscription through Stripe Checkout. Do not paste API keys, bank details, or identity documents into chat or GitHub.
 
 ## 2. Add the API secret key to Cloudflare
 
@@ -57,7 +59,7 @@ In Stripe, open **Settings → Billing → Customer portal** (or search “Custo
 
 1. Save both Cloudflare secrets, then open **lacrosse-stats → Deployments → latest production deployment → Retry deployment**. Alternatively, ask me to redeploy after the secrets are saved.
 2. Sign in to Lacrosse Stats and record two small games. Download the first game’s spreadsheet for free.
-3. Try downloading the second game, then choose **Subscribe for $20/month**. Stripe Checkout should display **$20 billed monthly**.
+3. Try downloading the second game, then choose **Subscribe for $29.99/month**. Stripe Checkout should display **$29.99 billed monthly**.
 4. In Stripe test mode, use a Stripe test card such as `4242 4242 4242 4242`, a future expiry date, and a test CVC. Do not enter a real card in test mode.
 5. After the payment and signed webhook arrive, reload Insights. Both game downloads and full-season downloads should work.
 6. Open **Account → Manage subscription** and confirm cancellation works. When Stripe marks the subscription inactive, additional game exports must be blocked; the original free game remains downloadable.

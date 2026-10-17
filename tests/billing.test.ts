@@ -32,7 +32,7 @@ function fixture() {
 }
 afterEach(() => vi.restoreAllMocks());
 describe("subscription billing", () => {
-  it("creates a fixed $20 monthly subscription and reuses the checkout idempotency key", async () => {
+  it("creates a fixed $29.99 monthly subscription and reuses the checkout idempotency key", async () => {
     const { env } = fixture();
     const requests: { url: string; headers: Headers; body: URLSearchParams }[] =
       [];
@@ -68,7 +68,7 @@ describe("subscription billing", () => {
     expect(checkout).toHaveLength(2);
     expect(checkout[0].body.get("mode")).toBe("subscription");
     expect(checkout[0].body.get("line_items[0][price_data][unit_amount]")).toBe(
-      "2000",
+      "2999",
     );
     expect(checkout[0].body.get("line_items[0][price_data][currency]")).toBe(
       "usd",

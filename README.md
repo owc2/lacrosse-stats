@@ -3,7 +3,7 @@
 Live: **https://avenyx.xyz/lacrosse/**  
 Source: **https://github.com/owc2/lacrosse-stats** (private)
 
-React, Vite, TypeScript, Tailwind, Cloudflare Pages Functions, and D1. The front end and API deploy together from GitHub. Tracking is free and local-first; account sign-in is required for spreadsheet downloads. One game is free per account, then Pro is USD $20/month once Stripe is configured. Google and email sign-in are available. Apple sign-in has been removed from the interface. Stripe payments remain disabled until the Stripe account and secrets are configured; see [STRIPE_SETUP.md](STRIPE_SETUP.md). The interface uses a fixed light monochrome palette, with green reserved for the playing field.
+React, Vite, TypeScript, Tailwind, Cloudflare Pages Functions, and D1. The front end and API deploy together from GitHub. Tracking is free and local-first; account sign-in is required for spreadsheet downloads. One game is free per account, then Pro is USD $29.99/month once Stripe is configured. Google and email sign-in are available. Apple sign-in has been removed from the interface. Stripe payments remain disabled until the Stripe account and secrets are configured; see [STRIPE_SETUP.md](STRIPE_SETUP.md). The interface uses a fixed light monochrome palette, with green reserved for the playing field.
 
 ## How updates reach the website
 
