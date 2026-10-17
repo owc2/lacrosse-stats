@@ -17,11 +17,11 @@ There are **no sample-only placeholders** in the existing Checkout call. No Stri
 
 These are real application values, not the sample placeholders. Existing subscriptions retain their Stripe prices; this change applies to newly created Checkout sessions and does not migrate existing subscribers. The existing idempotency key has a new pricing/configuration prefix so an earlier $20 checkout is not reused.
 
-## Checkout Studio Parameters — Pending Account-Linking Decision
+## Configured Parameters
 
-**Prepared destination:** [server/billing.ts](server/billing.ts)
+**File:** [server/billing.ts](server/billing.ts)
 
-The table below is the requested configuration, prepared locally but **not deployed yet**. The instruction to remove unlisted fields conflicts with the existing `customer`, `client_reference_id`, and `subscription_data.metadata.user_id` account link. Removing that metadata prevents the unchanged webhook from granting Pro. Confirm whether to retain these three fields before applying the Checkout Studio patch. The log-out and $29.99 monthly-price changes are independent and can be deployed immediately.
+The Checkout Studio configuration below is applied to the existing call. As confirmed by the user, `customer`, `client_reference_id`, and `subscription_data.metadata.user_id` remain present so the existing signed webhook can associate a paid subscription with the signed-in account. All other requested Studio values are used exactly as provided.
 
 | Parameter | Value |
 |---|---|
@@ -51,7 +51,7 @@ The mobile origin and integration identifier are intentionally the exact Checkou
 8. Test a declined card with **4000 0000 0000 0002** and confirm no Pro access is granted. Use test credentials only for these test cards.
 9. When ready, activate live payments, replace both secrets with the matching live values, configure the portal and webhook in live mode, and redeploy. Do not mix test and live customer IDs or secrets.
 
-**Existing flow:** authenticated Subscribe button → existing billing endpoint → Stripe-hosted Checkout → existing signed webhook → D1 subscription record → server-enforced export entitlement. Existing auth, datastore, webhook and billing portal routes are unchanged. The account-linking fields are preserved until the pending decision is resolved. No new payment endpoint or infrastructure was added. The only new integration file is this checklist.
+**Existing flow:** authenticated Subscribe button → existing billing endpoint → Stripe-hosted Checkout → existing signed webhook → D1 subscription record → server-enforced export entitlement. Existing auth, datastore, webhook and billing portal routes are unchanged. The account-linking fields are retained as explicitly confirmed. No new payment endpoint or infrastructure was added. The only new integration file is this checklist.
 
 Automatic tax is disabled as requested. Any future product/price change belongs in the existing Checkout `line_items`, and the displayed price must stay consistent. Subscription fulfillment and status tracking use the existing D1 `subscriptions` table and verified webhook.
 

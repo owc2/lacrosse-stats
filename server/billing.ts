@@ -125,6 +125,20 @@ export async function billingRoute(request: Request, env: Env) {
   const checkout = await stripe.checkout.sessions.create(
     {
       mode: "subscription",
+      ui_mode: "hosted_page",
+      billing_address_collection: "auto",
+      phone_number_collection: { enabled: true },
+      automatic_tax: { enabled: false },
+      allow_promotion_codes: false,
+      payment_method_collection: "always",
+      submit_type: "auto",
+      name_collection: {
+        individual: { enabled: true },
+        business: { enabled: true, optional: true },
+      },
+      saved_payment_method_options: { payment_method_save: "enabled" },
+      integration_identifier: "hosted_mobile_app_0001",
+      origin_context: "mobile_app",
       customer,
       client_reference_id: user.id,
       subscription_data: { metadata: { user_id: user.id } },
@@ -147,7 +161,7 @@ export async function billingRoute(request: Request, env: Env) {
     },
     {
       // Give repeated clicks and network retries the same Checkout session.
-      idempotencyKey: `checkout-2999-v2-${user.id}-${Math.floor(Date.now() / 1800000)}`,
+      idempotencyKey: `checkout-2999-studio-v3-${user.id}-${Math.floor(Date.now() / 1800000)}`,
     },
   );
   return respond({ url: checkout.url });

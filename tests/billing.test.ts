@@ -76,6 +76,28 @@ describe("subscription billing", () => {
     expect(
       checkout[0].body.get("line_items[0][price_data][recurring][interval]"),
     ).toBe("month");
+    const configured: Record<string, string> = {
+      ui_mode: "hosted_page",
+      billing_address_collection: "auto",
+      "phone_number_collection[enabled]": "true",
+      "automatic_tax[enabled]": "false",
+      allow_promotion_codes: "false",
+      payment_method_collection: "always",
+      submit_type: "auto",
+      "name_collection[individual][enabled]": "true",
+      "name_collection[business][enabled]": "true",
+      "name_collection[business][optional]": "true",
+      "saved_payment_method_options[payment_method_save]": "enabled",
+      integration_identifier: "hosted_mobile_app_0001",
+      origin_context: "mobile_app",
+      customer: "cus_fixture",
+      client_reference_id: user.id,
+      "subscription_data[metadata][user_id]": user.id,
+      success_url: "https://avenyx.xyz/lacrosse/?billing=success#dashboard",
+      cancel_url: "https://avenyx.xyz/lacrosse/?billing=cancelled#dashboard",
+    };
+    for (const [key, value] of Object.entries(configured))
+      expect(checkout[0].body.get(key), key).toBe(value);
     expect(checkout[0].headers.get("idempotency-key")).toBe(
       checkout[1].headers.get("idempotency-key"),
     );
