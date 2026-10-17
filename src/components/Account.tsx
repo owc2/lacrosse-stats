@@ -2,8 +2,33 @@ import { useEffect, useRef, useState } from "react";
 import { UserCircle, X, Check, LockKeyhole } from "lucide-react";
 import { billing, openAccount, refreshAccount, useAccount } from "../account";
 import { sync } from "../store";
-export function AccountButton() {
+export function AccountButton({
+  onNavigate,
+}: {
+  onNavigate: (view: "my-games" | "my-teams" | "subscriptions") => void;
+}) {
   const account = useAccount();
+  const [menu, setMenu] = useState(false);
+  const menuRoot = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      if (!menuRoot.current?.contains(e.target as Node)) setMenu(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenu(false);
+        if (menuRoot.current?.contains(document.activeElement))
+          trigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
   const [open, setOpen] = useState(false),
     [upgrade, setUpgrade] = useState(false);
   useEffect(() => {
@@ -16,14 +41,45 @@ export function AccountButton() {
   }, []);
   return (
     <>
-      <button
-        className="account-button"
-        onClick={() => openAccount()}
-        aria-label={account.user ? "Your account" : "Sign in"}
-      >
-        <UserCircle size={18} />
-        <span>{account.user ? "Account" : "Sign in"}</span>
-      </button>
+      <div className="account-menu-root" ref={menuRoot}>
+        <button
+          ref={trigger}
+          className="account-button"
+          onClick={() => (account.user ? setMenu(!menu) : openAccount())}
+          aria-expanded={account.user ? menu : undefined}
+          aria-controls={account.user ? "account-navigation" : undefined}
+          aria-label={account.user ? "Your account" : "Sign in"}
+        >
+          <UserCircle size={18} />
+          <span>{account.user ? "Account" : "Sign in"}</span>
+        </button>
+        {menu && account.user && (
+          <div
+            className="account-menu"
+            id="account-navigation"
+            aria-label="Account navigation"
+          >
+            <p>{account.user.email}</p>
+            {(
+              [
+                ["my-games", "My games"],
+                ["my-teams", "My teams"],
+                ["subscriptions", "Subscriptions"],
+              ] as const
+            ).map(([view, title]) => (
+              <button
+                key={view}
+                onClick={() => {
+                  setMenu(false);
+                  onNavigate(view);
+                }}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {open && (
         <AccountModal upgrade={upgrade} onClose={() => setOpen(false)} />
       )}
@@ -270,5 +326,67 @@ function AccountModal({
         {error}
       </p>
     </dialog>
+  );
+}
+
+export function Subscriptions() {
+  const account = useAccount();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="subscriptions-page">
+      <span className="eyebrow">YOUR ACCOUNT</span>
+      <h1>Subscriptions</h1>
+      <div className="card subscription-panel">
+        <h2>{account.subscribed ? "Lacrosse Stats Pro" : "Lacrosse Stats"}</h2>
+        <p>{account.user?.email}</p>
+        <div className="plan">
+          <strong>
+            $20<small>/ month</small>
+          </strong>
+          <p>
+            Unlimited game and full-season spreadsheet downloads. Tracking is
+            free.
+          </p>
+        </div>
+        <p>
+          {account.subscribed
+            ? "Your Pro subscription is active."
+            : account.freeGame
+              ? "Your free game download has been used. You can download that game again."
+              : "Your first game download is free."}
+        </p>
+        <button
+          className="primary"
+          disabled={busy || !account.billingReady}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await billing(account.subscribed ? "portal" : "checkout");
+            } catch (e) {
+              setError(
+                e instanceof Error ? e.message : "Unable to open billing",
+              );
+              setBusy(false);
+            }
+          }}
+        >
+          {busy
+            ? "Opening…"
+            : account.subscribed
+              ? "Manage subscription"
+              : "Subscribe for $20/month"}
+        </button>
+        {!account.billingReady && (
+          <p className="hint">
+            Subscriptions are coming soon. No payment is collected yet.
+          </p>
+        )}
+        <p role="alert">{error}</p>
+        <button className="text-button" onClick={() => openAccount()}>
+          Account settings & sign out
+        </button>
+      </div>
+    </section>
   );
 }

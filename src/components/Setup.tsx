@@ -13,16 +13,19 @@ import {
 export function Setup({
   onGame,
   kind = "game",
+  initialTeamId,
 }: {
   onGame: (id: string) => void;
   kind?: SessionKind;
+  initialTeamId?: string;
 }) {
   const practice = kind === "practice";
   const data = useData();
   const [teamId, setTeamId] = useState(
-    data.teams.find((t) =>
-      data.players.some((p) => p.team_id === t.id && !p.opponent),
-    )?.id ??
+    (initialTeamId || undefined) ??
+      data.teams.find((t) =>
+        data.players.some((p) => p.team_id === t.id && !p.opponent),
+      )?.id ??
       data.games[0]?.team_id ??
       "",
   );
@@ -64,7 +67,10 @@ export function Setup({
       id = uid(),
       name = String(f.get("name")).trim();
     if (!name) return;
-    store.update((d) => ({ ...d, teams: [...d.teams, { id, name }] }));
+    store.update((d) => ({
+      ...d,
+      teams: [...d.teams, { id, name, created_at: new Date().toISOString() }],
+    }));
     setTeamId(id);
     setSchoolId("");
     setMessage(`${name} created.`);
@@ -118,7 +124,14 @@ export function Setup({
     }
     store.update((d) => ({
       ...d,
-      teams: [...d.teams, { id: opponent_team_id, name: opponent }],
+      teams: [
+        ...d.teams,
+        {
+          id: opponent_team_id,
+          name: opponent,
+          created_at: new Date().toISOString(),
+        },
+      ],
       players: [
         ...d.players,
         ...[...new Set(numbers)].map((number) => ({

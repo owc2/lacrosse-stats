@@ -1,7 +1,7 @@
 import { hash, type User } from "./auth";
 export const tables = ["teams", "players", "games", "events"] as const;
 export const columns = {
-  teams: ["id", "name"],
+  teams: ["id", "name", "created_at"],
   players: ["id", "team_id", "name", "number", "position", "opponent"],
   games: [
     "id",
@@ -17,6 +17,7 @@ export const columns = {
     "game_id",
     "player_id",
     "opponent_player_id",
+    "goalie_id",
     "team_id",
     "side",
     "type",

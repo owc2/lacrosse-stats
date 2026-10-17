@@ -38,7 +38,14 @@ export const dataSchema = z
           p.opponent ||
           p.team_id !== g.team_id ||
           e.team_id !== g.team_id ||
-          (e.opponent_player_id && (!opp || opp.team_id !== g.opponent_team_id))
+          (e.opponent_player_id &&
+            (!opp || opp.team_id !== g.opponent_team_id)) ||
+          (e.goalie_id &&
+            (e.side !== "defense" ||
+              e.type !== "shot" ||
+              players.get(e.goalie_id)?.team_id !== g.team_id ||
+              players.get(e.goalie_id)?.position !== "Goalie" ||
+              players.get(e.goalie_id)?.opponent))
         );
       })
     )

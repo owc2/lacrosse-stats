@@ -1,3 +1,4 @@
+import { analysisRoute } from "./analysis";
 import { BUILD_SHA } from "./build-meta";
 import { PayloadTooLarge } from "./body";
 import { authRoute, userFor, respond } from "./auth";
@@ -51,6 +52,8 @@ export default {
         origin !== url.origin
       )
         return respond({ error: "Origin not allowed" }, 403);
+      if (url.pathname === "/lacrosse/api/analysis")
+        return await analysisRoute(request, env);
       if (url.pathname.startsWith("/lacrosse/api/auth/"))
         return await authRoute(request, env);
       if (url.pathname.startsWith("/lacrosse/api/billing/"))
@@ -140,6 +143,49 @@ export default {
           },
           400,
         );
+      const priorTeams = await env.DB.prepare(
+        "SELECT id,created_at FROM teams WHERE workspace=?",
+      )
+        .bind(workspace)
+        .all<{ id: string; created_at: string | null }>();
+      for (const team of parsed.data.teams) {
+        const prior = priorTeams.results.find((t) => t.id === team.id);
+        team.created_at = prior
+          ? prior.created_at
+          : (team.created_at ?? new Date().toISOString());
+      }
+      const originalEvents = new Map(
+        (raw as { events: Record<string, unknown>[] }).events.map((e) => [
+          e.id,
+          e,
+        ]),
+      );
+      const priorGoalies = await env.DB.prepare(
+        "SELECT id,goalie_id FROM events WHERE workspace=? AND goalie_id IS NOT NULL",
+      )
+        .bind(workspace)
+        .all<{ id: string; goalie_id: string }>();
+      const priorGoalieMap = new Map(
+        priorGoalies.results.map((e) => [e.id, e.goalie_id]),
+      );
+      for (const event of parsed.data.events) {
+        if (!Object.hasOwn(originalEvents.get(event.id) ?? {}, "goalie_id")) {
+          const id = priorGoalieMap.get(event.id);
+          event.goalie_id =
+            event.side === "defense" &&
+            event.type === "shot" &&
+            id &&
+            parsed.data.players.some(
+              (p) =>
+                p.id === id &&
+                p.team_id === event.team_id &&
+                p.position === "Goalie" &&
+                !p.opponent,
+            )
+              ? id
+              : null;
+        }
+      }
       const priorKinds = await env.DB.prepare(
         "SELECT id FROM games WHERE workspace=? AND kind='practice'",
       )

@@ -10,8 +10,7 @@ export function exportRows(data: Data, gameId: string) {
   const players = data.players.filter(
     (p) =>
       !p.opponent &&
-      (playerIds.has(p.id) ||
-        games.some((g) => g.team_id === p.team_id)),
+      (playerIds.has(p.id) || games.some((g) => g.team_id === p.team_id)),
   );
   const eventRows = events.map((e) => {
     const p = data.players.find((p) => p.id === e.player_id),
@@ -19,9 +18,15 @@ export function exportRows(data: Data, gameId: string) {
     return {
       Game: g?.opponent ?? "",
       Date: g?.date ?? "",
+      Kind: g?.kind ?? "game",
+      Location: g?.location ?? "",
       Team: data.teams.find((t) => t.id === e.team_id)?.name ?? "",
       Player: p?.name ?? "",
       Jersey: p?.number ?? "",
+      Position: p?.position ?? "",
+      Goalie: data.players.find((p) => p.id === e.goalie_id)?.name ?? "",
+      Goalie_jersey:
+        data.players.find((p) => p.id === e.goalie_id)?.number ?? "",
       Opponent_jersey:
         data.players.find((p) => p.id === e.opponent_player_id)?.number ?? "",
       ...e,
@@ -42,7 +47,11 @@ export function exportRows(data: Data, gameId: string) {
     };
   });
   return {
-    Players: aggregate(players, events),
+    Players: aggregate(players, events).map((row, i) => ({
+      ...row,
+      id: players[i].id,
+      team_id: players[i].team_id,
+    })),
     Events: eventRows,
     Games: gameRows,
   };
@@ -58,6 +67,7 @@ export const eventHeaders = [
   "game_id",
   "player_id",
   "opponent_player_id",
+  "goalie_id",
   "team_id",
   "side",
   "type",

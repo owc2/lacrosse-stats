@@ -88,7 +88,11 @@ export function applySchoolRoster(data: Data, school: SchoolRoster) {
     (t) =>
       t.name === school.teamName &&
       !data.games.some((g) => g.opponent_team_id === t.id),
-  ) ?? { id: uid(), name: school.teamName };
+  ) ?? {
+    id: uid(),
+    name: school.teamName,
+    created_at: new Date().toISOString(),
+  };
   const players = [...data.players];
   let added = 0,
     updated = 0;

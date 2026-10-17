@@ -1,0 +1,214 @@
+import { useState } from "react";
+import { ArrowRight, Upload, Users, CalendarDays } from "lucide-react";
+import { store, useData } from "../store";
+import { importSpreadsheet, mergeImport } from "../import";
+import { sessionKind, type Data } from "../model";
+export function MyGames({
+  onAnalyze,
+  onTrack,
+}: {
+  onAnalyze: (id: string) => void;
+  onTrack: (id: string) => void;
+}) {
+  const data = useData();
+  const [pending, setPending] = useState<Data | null>(null),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
+  const sessions = [...data.games].sort((a, b) => b.date.localeCompare(a.date));
+  return (
+    <section className="library-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">YOUR ACCOUNT LIBRARY</span>
+          <h1>My games</h1>
+          <p>Recorded games and practices, saved to your account.</p>
+        </div>
+        <label className="secondary import-spreadsheet">
+          <Upload size={17} />
+          {busy ? "Reading…" : "Import spreadsheet"}
+          <input
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            disabled={busy}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              setError("");
+              setMessage("");
+              setPending(null);
+              setBusy(true);
+              try {
+                if (file.size > 8 * 1024 * 1024)
+                  throw Error("Spreadsheet exceeds 8 MB.");
+                setPending(await importSpreadsheet(await file.arrayBuffer()));
+              } catch (e) {
+                setError(
+                  e instanceof Error
+                    ? e.message
+                    : "Unable to import spreadsheet",
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </label>
+      </div>
+      <p className="hint">
+        Import a Lacrosse Stats XLSX workbook or raw Events CSV. Summary-only
+        spreadsheets cannot recreate event analysis. Imports add a copy and
+        leave existing recordings intact.
+      </p>
+      {pending && (
+        <div className="card import-preview">
+          <h2>Ready to import</h2>
+          <p>
+            {pending.games.length} recordings · {pending.players.length} players
+            · {pending.events.length} events
+          </p>
+          <p>
+            {pending.games.map((g) => `${g.opponent} (${g.date})`).join(", ")}
+          </p>
+          <div className="import-actions">
+            <button
+              className="primary"
+              onClick={() => {
+                try {
+                  store.update((d) => mergeImport(d, pending));
+                  setMessage(
+                    `Imported ${pending.games.length} recording${pending.games.length === 1 ? "" : "s"}.`,
+                  );
+                  setPending(null);
+                } catch (e) {
+                  setError(
+                    e instanceof Error ? e.message : "Unable to save import",
+                  );
+                }
+              }}
+            >
+              Add to my games
+            </button>
+            <button className="secondary" onClick={() => setPending(null)}>
+              Cancel import
+            </button>
+          </div>
+        </div>
+      )}
+      <p role="alert" className="account-error">
+        {error}
+      </p>
+      <p role="status">{message}</p>
+      <div className="library-rows">
+        {sessions.map((g) => {
+          const es = data.events.filter((e) => e.game_id === g.id),
+            shots = es.filter((e) => e.side === "offense" && e.type === "shot"),
+            goals = shots.filter((e) => e.result === "goal").length;
+          return (
+            <article className="card library-row" key={g.id}>
+              <button
+                className="library-row-main"
+                onClick={() => onAnalyze(g.id)}
+                aria-label={`Analyze ${g.opponent}`}
+              >
+                <span className="session-tag">
+                  {sessionKind(g) === "practice" ? "Practice" : "Game"}
+                </span>
+                <span className="library-row-title">
+                  <strong>{g.opponent}</strong>
+                  <span>
+                    {data.teams.find((t) => t.id === g.team_id)?.name}
+                  </span>
+                </span>
+                <span className="library-row-meta">
+                  <CalendarDays size={14} />
+                  {g.date}
+                  {g.location && ` · ${g.location}`}
+                </span>
+                <span className="library-row-meta">
+                  {es.length} events · {shots.length} shots · {goals} goals
+                </span>
+                <ArrowRight size={18} />
+              </button>
+              <button
+                className="text-button recording-track"
+                onClick={() => onTrack(g.id)}
+              >
+                Open tracker
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      {!sessions.length && (
+        <div className="card library-empty">
+          <h2>No recordings yet.</h2>
+          <p>
+            Use New + to record a game or practice, or import a saved
+            spreadsheet.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
+  const data = useData();
+  const own = data.teams.filter(
+    (t) =>
+      data.players.some((p) => p.team_id === t.id && !p.opponent) ||
+      data.games.some((g) => g.team_id === t.id) ||
+      !data.games.some((g) => g.opponent_team_id === t.id),
+  );
+  return (
+    <section className="library-page">
+      <span className="eyebrow">YOUR ACCOUNT LIBRARY</span>
+      <h1>My teams</h1>
+      <p>
+        Your teams and imported rosters. Historical creation dates are shown
+        only when recorded.
+      </p>
+      <div className="library-rows">
+        {own.map((t) => {
+          const players = data.players.filter(
+              (p) => p.team_id === t.id && !p.opponent,
+            ),
+            sessions = data.games.filter((g) => g.team_id === t.id);
+          return (
+            <article className="card library-row" key={t.id}>
+              <button
+                className="library-row-main"
+                onClick={() => onOpen(t.id)}
+                aria-label={`Open team ${t.name}`}
+              >
+                <span className="team-avatar">
+                  <Users size={22} />
+                </span>
+                <span className="library-row-title">
+                  <strong>{t.name}</strong>
+                  <span>
+                    {players.length} players · {sessions.length} recordings
+                  </span>
+                </span>
+                <span className="library-row-meta">
+                  Created{" "}
+                  {t.created_at
+                    ? new Date(t.created_at).toLocaleDateString()
+                    : "not recorded"}
+                </span>
+                <ArrowRight size={18} />
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      {!own.length && (
+        <div className="card library-empty">
+          <h2>No teams yet.</h2>
+          <p>Add or import a team when starting a recording.</p>
+        </div>
+      )}
+    </section>
+  );
+}

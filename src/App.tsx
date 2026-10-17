@@ -1,5 +1,7 @@
 import { useAccount, openAccount } from "./account";
-import { AccountButton } from "./components/Account";
+import { MyGames, MyTeams } from "./components/Library";
+import { GameAnalysis } from "./components/GameAnalysis";
+import { AccountButton, Subscriptions } from "./components/Account";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -22,6 +24,10 @@ import { sessionKind } from "./model";
 import { Dashboard } from "./components/Dashboard";
 import { Dictionary } from "./components/Dictionary";
 type View =
+  | "my-games"
+  | "my-teams"
+  | "subscriptions"
+  | "analysis"
   | "new"
   | "home"
   | "setup"
@@ -34,12 +40,20 @@ type View =
   | "dictionary";
 export default function App() {
   const account = useAccount();
+  const [analysisId, setAnalysisId] = useState(
+    location.hash.split(":")[1] ?? "",
+  );
+  const [teamToOpen, setTeamToOpen] = useState("");
   const [importError, setImportError] = useState("");
   const data = useData(),
     status = useStatus();
   const [view, setView] = useState<View>(
     () =>
       ([
+        "my-games",
+        "my-teams",
+        "subscriptions",
+        "analysis",
         "new",
         "setup",
         "tracker",
@@ -49,8 +63,8 @@ export default function App() {
         "practice-insights",
         "dashboard",
         "dictionary",
-      ].includes(location.hash.slice(1))
-        ? location.hash.slice(1)
+      ].includes(location.hash.slice(1).split(":")[0])
+        ? location.hash.slice(1).split(":")[0]
         : "home") as View,
   );
   const [game, setGame] = useState(
@@ -82,6 +96,16 @@ export default function App() {
       `${location.pathname}#${v === "home" ? "" : v}`,
     );
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function analyze(id: string) {
+    setAnalysisId(id);
+    go("analysis");
+    history.replaceState(null, "", `${location.pathname}#analysis:${id}`);
+  }
+  function track(id: string) {
+    const g = data.games.find((g) => g.id === id);
+    if (g?.kind === "practice") startPractice(id);
+    else start(id);
   }
   function start(id: string) {
     setGame(id);
@@ -161,7 +185,7 @@ export default function App() {
               Playbook
             </button>
           </nav>
-          <AccountButton />
+          <AccountButton onNavigate={go} />
           <button
             className="nav-start"
             aria-label="New session"
@@ -315,9 +339,11 @@ export default function App() {
                       className="card session-choice"
                       key={g.id}
                       onClick={() =>
-                        sessionKind(g) === "practice"
-                          ? startPractice(g.id)
-                          : start(g.id)
+                        account.user
+                          ? analyze(g.id)
+                          : sessionKind(g) === "practice"
+                            ? startPractice(g.id)
+                            : start(g.id)
                       }
                     >
                       <span className="eyebrow">{sessionKind(g)}</span>
@@ -437,7 +463,13 @@ export default function App() {
                 </div>
               </section>
             )}
-            {view === "setup" && <Setup onGame={start} />}{" "}
+            {view === "setup" && (
+              <Setup
+                key={teamToOpen}
+                initialTeamId={teamToOpen}
+                onGame={start}
+              />
+            )}{" "}
             {(view === "tracker" || view === "games") && (
               <SessionView
                 kind="game"
@@ -460,6 +492,41 @@ export default function App() {
             {view === "practice-insights" && <Dashboard kind="practice" />}
             {view === "dashboard" && <Dashboard />}
             {view === "dictionary" && <Dictionary />}
+            {(
+              ["my-games", "my-teams", "subscriptions", "analysis"] as View[]
+            ).includes(view) &&
+              !account.user && (
+                <section className="library-empty card">
+                  <h1>Sign in to your library.</h1>
+                  <p>
+                    Your recordings, teams, and subscription belong to your
+                    account.
+                  </p>
+                  <button className="primary" onClick={() => openAccount()}>
+                    Sign in
+                  </button>
+                </section>
+              )}
+            {account.user && view === "my-games" && (
+              <MyGames onAnalyze={analyze} onTrack={track} />
+            )}
+            {account.user && view === "my-teams" && (
+              <MyTeams
+                onOpen={(id) => {
+                  setTeamToOpen(id);
+                  go("setup");
+                }}
+              />
+            )}
+            {account.user && view === "subscriptions" && <Subscriptions />}
+            {account.user && view === "analysis" && (
+              <GameAnalysis
+                key={analysisId}
+                gameId={analysisId}
+                onBack={() => go("my-games")}
+                onTrack={() => track(analysisId)}
+              />
+            )}
           </>
         )}
       </main>

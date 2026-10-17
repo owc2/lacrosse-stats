@@ -95,6 +95,9 @@ await secondPage
   .click();
 await secondPage.getByRole("button", { name: "Your account" }).waitFor();
 await secondPage.getByRole("button", { name: /Account practice/ }).click();
+await secondPage
+  .getByRole("button", { name: "Open tracker", exact: true })
+  .click();
 await secondPage.getByRole("heading", { name: "Practice timeline" }).waitFor();
 assert.equal(await secondPage.locator(".event-row").count(), 1);
 await page.getByRole("button", { name: "New session" }).click();
@@ -111,6 +114,8 @@ await page
   .click();
 assert.match((await download).suggestedFilename(), /\.xlsx$/);
 await page.getByRole("button", { name: "Your account" }).click();
+await page.getByRole("button", { name: "Subscriptions", exact: true }).click();
+await page.getByRole("button", { name: "Account settings & sign out" }).click();
 await page.getByRole("button", { name: "Sign out", exact: true }).click();
 await page
   .getByRole("button", { name: "Sign in", exact: true })

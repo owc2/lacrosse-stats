@@ -5,7 +5,13 @@ const base = process.env.TEST_BASE ?? "http://localhost:8790";
 const endpoint = base + "/lacrosse/api/";
 const empty = { teams: [], players: [], games: [], events: [] };
 const data = {
-  teams: [{ id: crypto.randomUUID(), name: "Private Team" }],
+  teams: [
+    {
+      id: crypto.randomUUID(),
+      name: "Private Team",
+      created_at: "2026-10-17T00:00:00.000Z",
+    },
+  ],
   players: [],
   games: [],
   events: [],

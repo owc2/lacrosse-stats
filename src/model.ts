@@ -9,7 +9,11 @@ export const results = ["goal", "save", "miss", "block", "post"] as const;
 export const situations = ["even", "man-up", "man-down"] as const;
 const id = z.string().uuid();
 const text = z.string().trim().min(1).max(120);
-export const teamSchema = z.object({ id, name: text });
+export const teamSchema = z.object({
+  id,
+  name: text,
+  created_at: z.string().datetime().nullable().default(null),
+});
 export const playerPositions = [
   "Attack",
   "Midfield",
@@ -19,6 +23,7 @@ export const playerPositions = [
   "F/O",
   "SSDM",
   "Attack/Midfield",
+  "Unknown",
 ] as const;
 export const playerSchema = z.object({
   id,
@@ -49,6 +54,7 @@ export const eventSchema = z
     game_id: id,
     player_id: id,
     opponent_player_id: id.nullable(),
+    goalie_id: id.nullable().default(null),
     team_id: id,
     side: z.enum(["offense", "defense"]),
     type: z.enum(["shot", "dodge", "pick"]),
@@ -76,10 +82,14 @@ export const eventSchema = z
         message: "Shots require goal placement, type, and result",
       });
   });
-export type Team = z.infer<typeof teamSchema>;
+export type Team = Omit<z.infer<typeof teamSchema>, "created_at"> & {
+  created_at?: string | null;
+};
 export type Player = z.infer<typeof playerSchema>;
 export type Game = z.infer<typeof gameSchema>;
-export type Play = z.infer<typeof eventSchema>;
+export type Play = Omit<z.infer<typeof eventSchema>, "goalie_id"> & {
+  goalie_id?: string | null;
+};
 export interface Data {
   teams: Team[];
   players: Player[];

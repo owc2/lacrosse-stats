@@ -46,6 +46,7 @@ export function Tracker({ gameId }: { gameId: string }) {
     [clock, setClock] = useState("15:00"),
     [beat, setBeat] = useState<boolean | null>(null),
     [opponent, setOpponent] = useState(""),
+    [goalie, setGoalie] = useState(""),
     [notice, setNotice] = useState(""),
     [videoUrl, setVideoUrl] = useState(""),
     [editing, setEditing] = useState<Play | null>(null);
@@ -90,6 +91,10 @@ export function Tracker({ gameId }: { gameId: string }) {
       team_id: game.team_id,
       player_id: player,
       opponent_player_id: opponent || null,
+      goalie_id:
+        side === "defense" && type === "shot"
+          ? goalie || (selected?.position === "Goalie" ? selected.id : null)
+          : null,
       side,
       type,
       period,
@@ -220,6 +225,25 @@ export function Tracker({ gameId }: { gameId: string }) {
           <strong>{selected?.name}</strong>
           <small>{selected?.position}</small>
         </div>
+        {side === "defense" && type === "shot" && (
+          <label>
+            Goalie involved
+            <select
+              aria-label="Goalie involved"
+              value={goalie}
+              onChange={(e) => setGoalie(e.target.value)}
+            >
+              <option value="">Not tagged</option>
+              {roster
+                .filter((p) => p.position === "Goalie")
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    #{p.number} · {p.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         {side === "defense" && opponents.length > 0 && (
           <label>
             Opponent attacker
@@ -636,7 +660,13 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
             Side
             <select
               value={e.side}
-              onChange={(ev) => change("side", ev.target.value as Play["side"])}
+              onChange={(ev) =>
+                setE((x) => ({
+                  ...x,
+                  side: ev.target.value as Play["side"],
+                  goalie_id: ev.target.value === "defense" ? x.goalie_id : null,
+                }))
+              }
             >
               <option>offense</option>
               <option>defense</option>
@@ -664,6 +694,29 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
             />
           </label>
         </div>
+        {e.type === "shot" && e.side === "defense" && (
+          <label>
+            Goalie involved
+            <select
+              value={e.goalie_id ?? ""}
+              onChange={(ev) => change("goalie_id", ev.target.value || null)}
+            >
+              <option value="">Not tagged</option>
+              {data.players
+                .filter(
+                  (p) =>
+                    p.team_id === e.team_id &&
+                    p.position === "Goalie" &&
+                    !p.opponent,
+                )
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    #{p.number} · {p.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         <label>
           Field location
           <Diagram
