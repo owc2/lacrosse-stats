@@ -8,17 +8,20 @@ export function SessionView({
   id,
   onSelect,
   onInsights,
+  onRosters,
 }: {
   kind: SessionKind;
   id: string;
   onSelect: (id: string) => void;
   onInsights: () => void;
+  onRosters: () => void;
 }) {
   const data = useData(),
     sessions = data.games.filter((g) => sessionKind(g) === kind),
     practice = kind === "practice";
   const selected = sessions.some((g) => g.id === id) ? id : sessions.at(-1)?.id;
-  if (!selected) return <Setup kind={kind} onGame={onSelect} />;
+  if (!selected)
+    return <Setup kind={kind} onGame={onSelect} onRosters={onRosters} />;
   return (
     <>
       <div className="game-picker">

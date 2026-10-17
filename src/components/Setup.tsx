@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Backup } from "./Backup";
 import { Plus, ArrowRight, Users, CalendarDays, Trash2 } from "lucide-react";
 import { store, useData } from "../store";
-import { schoolRosters, applySchoolRoster } from "../data/rosters";
+import { rosterTeams } from "../library-actions";
+import { useAccount, openAccount } from "../account";
 import {
   uid,
   playerPositions,
@@ -14,13 +15,17 @@ export function Setup({
   onGame,
   kind = "game",
   initialTeamId,
+  onRosters,
 }: {
   onGame: (id: string) => void;
   kind?: SessionKind;
   initialTeamId?: string;
+  onRosters: () => void;
 }) {
   const practice = kind === "practice";
   const data = useData();
+  const account = useAccount();
+  const teams = rosterTeams(data);
   const [teamId, setTeamId] = useState(
     (initialTeamId || undefined) ??
       data.teams.find((t) =>
@@ -29,39 +34,14 @@ export function Setup({
       data.games[0]?.team_id ??
       "",
   );
-  const [schoolId, setSchoolId] = useState(
-    () =>
-      schoolRosters.find(
-        (s) => s.teamName === data.teams.find((t) => t.id === teamId)?.name,
-      )?.id ?? "",
-  );
   const [message, setMessage] = useState("");
   const roster = data.players.filter(
     (p) => p.team_id === teamId && !p.opponent,
   );
-  function selectSchool(id: string) {
-    if (!id) {
-      setSchoolId("");
-      setTeamId("");
-      setMessage("");
-      return;
-    }
-    const school = schoolRosters.find((s) => s.id === id);
-    if (!school) return;
-    try {
-      const result = applySchoolRoster(store.get(), school);
-      store.update(() => result.data);
-      setSchoolId(id);
-      setTeamId(result.teamId);
-      setMessage(
-        `${school.school}: ${result.added} players added, ${result.updated} updated.${result.conflicts.length ? " Jersey conflicts kept unchanged: " + result.conflicts.join("; ") : ""}`,
-      );
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Could not load this roster",
-      );
-    }
-  }
+  useEffect(() => {
+    if (teamId && data.teams.some((t) => t.id === teamId)) return;
+    setTeamId(teams[0]?.id ?? "");
+  }, [teamId, data]);
   function team(form: HTMLFormElement) {
     const f = new FormData(form),
       id = uid(),
@@ -72,7 +52,6 @@ export function Setup({
       teams: [...d.teams, { id, name, created_at: new Date().toISOString() }],
     }));
     setTeamId(id);
-    setSchoolId("");
     setMessage(`${name} created.`);
     form.reset();
   }
@@ -113,6 +92,10 @@ export function Setup({
       setMessage(
         practice ? "Enter a practice name." : "Enter an opponent name.",
       );
+      return;
+    }
+    if (!data.teams.some((t) => t.id === teamId) || !roster.length) {
+      setMessage("Choose a roster with at least one player.");
       return;
     }
     const numbers = practice
@@ -179,45 +162,50 @@ export function Setup({
           </div>
           <div className="school-roster-picker">
             <label>
-              School
+              {account.user ? "Account roster" : "Temporary roster"}
               <select
-                aria-label="School"
-                value={schoolId}
-                onChange={(e) => selectSchool(e.target.value)}
+                aria-label={
+                  account.user ? "Account roster" : "Temporary roster"
+                }
+                value={teamId}
+                onChange={(e) => setTeamId(e.target.value)}
               >
-                <option value="">Custom team · enter manually</option>
-                {schoolRosters.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.school} · Men's Lacrosse · {s.season}
+                <option value="">Choose a roster</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ·{" "}
+                    {
+                      data.players.filter(
+                        (p) => p.team_id === t.id && !p.opponent,
+                      ).length
+                    }{" "}
+                    players
                   </option>
                 ))}
+                {teamId &&
+                  !teams.some((t) => t.id === teamId) &&
+                  data.teams.some((t) => t.id === teamId) && (
+                    <option value={teamId}>
+                      {data.teams.find((t) => t.id === teamId)?.name} · 0
+                      players
+                    </option>
+                  )}
               </select>
             </label>
-            {schoolId ? (
-              <>
-                <p className="hint">
-                  {schoolRosters.find((s) => s.id === schoolId)?.players.length}{" "}
-                  players · 2027 supplied roster. Existing players and events
-                  are kept.
-                </p>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => selectSchool(schoolId)}
-                >
-                  Update school roster
-                </button>
-                <p className="hint">
-                  SSDM: short-stick midfield · LSM: long-stick midfield · F/O:
-                  faceoff.
-                </p>
-              </>
-            ) : (
-              <p className="hint">
-                Choose a school to load its roster automatically, or create your
-                own team below.
-              </p>
-            )}
+            <p className="hint">
+              {account.user
+                ? "Choose a saved roster from your account. Add or upload rosters in My teams."
+                : "Sign in to choose your saved rosters, or create a temporary team below."}
+            </p>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => (account.user ? onRosters() : openAccount())}
+            >
+              {account.user
+                ? "Manage / upload rosters"
+                : "Sign in for saved rosters"}
+            </button>
             <p className="roster-message" role="status">
               {message}
             </p>
@@ -250,37 +238,6 @@ export function Setup({
               Create team
             </button>
           </form>
-          {data.teams.filter(
-            (t) => !data.games.some((g) => g.opponent_team_id === t.id),
-          ).length > 0 && (
-            <label>
-              Active team
-              <select
-                value={teamId}
-                onChange={(e) => {
-                  setTeamId(e.target.value);
-                  setSchoolId(
-                    schoolRosters.find(
-                      (s) =>
-                        s.teamName ===
-                        data.teams.find((t) => t.id === e.target.value)?.name,
-                    )?.id ?? "",
-                  );
-                }}
-              >
-                <option value="">Choose a team</option>
-                {data.teams
-                  .filter(
-                    (t) => !data.games.some((g) => g.opponent_team_id === t.id),
-                  )
-                  .map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
           {teamId && (
             <>
               <hr />

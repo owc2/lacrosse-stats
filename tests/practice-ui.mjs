@@ -12,9 +12,11 @@ page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(base);
 await page.getByRole("button", { name: "New session" }).click();
 await page.getByRole("button", { name: /Track practice/ }).click();
-await page
-  .getByLabel("School", { exact: true })
-  .selectOption("johns-hopkins-men-2027");
+await page.getByLabel("Team name", { exact: true }).fill("Test Eagles");
+await page.getByRole("button", { name: "Create team", exact: true }).click();
+await page.getByLabel("Jersey", { exact: true }).fill("1");
+await page.getByLabel("Name", { exact: true }).fill("Test Player");
+await page.getByRole("button", { name: "Add player", exact: true }).click();
 await page.getByLabel("Practice name", { exact: true }).fill("Shooting reps");
 await page.getByRole("button", { name: "Start tracking", exact: true }).click();
 await page.getByRole("heading", { name: "Practice timeline" }).waitFor();

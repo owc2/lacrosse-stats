@@ -468,10 +468,12 @@ export default function App() {
                 key={teamToOpen}
                 initialTeamId={teamToOpen}
                 onGame={start}
+                onRosters={() => go("my-teams")}
               />
             )}{" "}
             {(view === "tracker" || view === "games") && (
               <SessionView
+                onRosters={() => go("my-teams")}
                 kind="game"
                 id={game}
                 onSelect={start}
@@ -480,6 +482,7 @@ export default function App() {
             )}
             {view === "practice" && (
               <SessionView
+                onRosters={() => go("my-teams")}
                 kind="practice"
                 id={practice}
                 onSelect={startPractice}
@@ -487,7 +490,11 @@ export default function App() {
               />
             )}
             {view === "practice-setup" && (
-              <Setup kind="practice" onGame={startPractice} />
+              <Setup
+                kind="practice"
+                onGame={startPractice}
+                onRosters={() => go("my-teams")}
+              />
             )}
             {view === "practice-insights" && <Dashboard kind="practice" />}
             {view === "dashboard" && <Dashboard />}

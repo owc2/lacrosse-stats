@@ -45,7 +45,7 @@ Browser tests need `npx playwright install chromium` and the Vite server running
 
 ## Using the app
 
-In Setup, choose **Johns Hopkins University · Men’s Lacrosse · 2027** from the **School** dropdown to load all 60 supplied players automatically, or create a custom team manually. **Update school roster** reapplies the bundled preset without duplicating players or breaking tracked events; conflicting jerseys are preserved and reported. This is a supplied roster snapshot, not a live website scraper. More school/season presets can be added in `src/data/rosters.ts`.
+In game and practice Setup, **Account roster** lists the signed-in account’s saved rosters. **Manage / upload rosters** opens My teams to add or import one. No school presets are bundled or automatically restored. Existing account rosters, including previously saved JHU rosters, remain unchanged. Guests can create a temporary team or sign in for their saved roster library.
 
 Create a team and roster, then enter the opponent, game date, location, and optional opponent jerseys. Select your player (your defender on defense), period, and clock.
 
