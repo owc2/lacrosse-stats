@@ -34,6 +34,7 @@ export function Tracker({ gameId }: { gameId: string }) {
     (p) => p.team_id === game.opponent_team_id,
   );
   const [player, setPlayer] = useState(roster[0]?.id ?? ""),
+    [playerSearch, setPlayerSearch] = useState(""),
     [side, setSide] = useState<Play["side"]>("offense"),
     [type, setType] = useState<Play["type"]>("shot"),
     [field, setField] = useState<Point | null>(null),
@@ -53,6 +54,20 @@ export function Tracker({ gameId }: { gameId: string }) {
     noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const events = data.events.filter((e) => e.game_id === gameId);
   const selected = roster.find((p) => p.id === player);
+  const normalize = (value: string) =>
+    value.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+  const searchTerms = normalize(playerSearch)
+    .replace(/#/g, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const visibleRoster = practice
+    ? roster.filter((p) =>
+        searchTerms.every((term) =>
+          normalize(`${p.name} ${p.number}`).includes(term),
+        ),
+      )
+    : roster;
   function say(s: string) {
     setNotice(s);
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -145,6 +160,148 @@ export function Tracker({ gameId }: { gameId: string }) {
     },
     [videoUrl],
   );
+  const sidebar = (
+    <aside>
+      <section className="card player-card">
+        <div className="section-title">
+          <h2>{side === "defense" ? "Select defender" : "Select player"}</h2>
+          <span className="badge">{roster.length} players</span>
+        </div>
+        <p className="hint">Who’s making the play?</p>
+        {practice && (
+          <>
+            <label className="player-search">
+              Search players
+              <input
+                type="search"
+                value={playerSearch}
+                onChange={(e) => setPlayerSearch(e.target.value)}
+                placeholder="Name or jersey number"
+                autoComplete="off"
+                aria-describedby="player-search-results"
+              />
+            </label>
+            <p
+              className="hint player-search-results"
+              id="player-search-results"
+              role="status"
+            >
+              {visibleRoster.length} of {roster.length} players
+            </p>
+          </>
+        )}
+        <div className="player-grid">
+          {visibleRoster.map((p) => (
+            <button
+              aria-label={`Select ${p.name}, jersey ${p.number}`}
+              aria-pressed={player === p.id}
+              className={player === p.id ? "selected" : ""}
+              key={p.id}
+              onClick={() => setPlayer(p.id)}
+            >
+              <strong>{p.number}</strong>
+              <span>{p.name.split(" ").at(-1)}</span>
+            </button>
+          ))}
+        </div>
+        {practice && visibleRoster.length === 0 && (
+          <div className="player-search-empty">
+            <p>No matching players.</p>
+            <button className="text-button" onClick={() => setPlayerSearch("")}>
+              Clear search
+            </button>
+          </div>
+        )}
+        <div className="selected-player">
+          <span className="live-dot" />
+          <strong>{selected?.name}</strong>
+          <small>{selected?.position}</small>
+        </div>
+        {side === "defense" && opponents.length > 0 && (
+          <label>
+            Opponent attacker
+            <select
+              value={opponent}
+              onChange={(e) => setOpponent(e.target.value)}
+            >
+              <option value="">Not tagged</option>
+              {opponents.map((p) => (
+                <option key={p.id} value={p.id}>
+                  #{p.number}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </section>
+      <section className="card event-card">
+        <div className="section-title">
+          <h2>{practice ? "Practice timeline" : "Game timeline"}</h2>
+          <span className="badge">{events.length}</span>
+        </div>
+        <button className="undo" disabled={!events.length} onClick={undo}>
+          <Undo2 size={16} />
+          Undo last event<kbd>U</kbd>
+        </button>
+        <div className="event-list">
+          {events.length === 0 ? (
+            <div className="empty-state">
+              <Clock3 size={25} />
+              <h3>Your first play awaits.</h3>
+              <p>Select a player and tap the field.</p>
+            </div>
+          ) : (
+            [...events].reverse().map((e) => (
+              <div className="event-row" key={e.id}>
+                <button
+                  className="event-jump"
+                  onClick={() => {
+                    if (e.video_time !== null && video.current) {
+                      video.current.currentTime = e.video_time;
+                      video.current.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center",
+                      });
+                    } else setEditing(e);
+                  }}
+                >
+                  <span
+                    className={`event-dot ${e.result === "goal" ? "scored" : ""}`}
+                  />
+                  <span>
+                    <strong>
+                      #{data.players.find((p) => p.id === e.player_id)?.number}{" "}
+                      · {label(e.type)}
+                      {e.side === "defense"
+                        ? e.type === "shot"
+                          ? " against"
+                          : " defended"
+                        : ""}
+                    </strong>
+                    <small>
+                      {practice ? "Set " : "Q"}
+                      {e.period} · {e.clock}{" "}
+                      {e.result ? `· ${label(e.result)}` : ""}
+                    </small>
+                  </span>
+                </button>
+                <button
+                  className="icon-button"
+                  aria-label={`Edit ${e.type} event`}
+                  onClick={() => setEditing(e)}
+                >
+                  <Pencil size={14} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+      <p className="keyboard-hint">
+        S shot · D dodge · P pick · U undo · Esc clear
+      </p>
+    </aside>
+  );
   return (
     <>
       <div className="page-heading">
@@ -182,7 +339,8 @@ export function Tracker({ gameId }: { gameId: string }) {
           />
         </label>
       </div>
-      <div className="tracker-layout">
+      <div className={`tracker-layout ${practice ? "practice-tracker" : ""}`}>
+        {practice && sidebar}
         <div>
           <section className="card tracker-card">
             <div className="tracker-top">
@@ -393,122 +551,7 @@ export function Tracker({ gameId }: { gameId: string }) {
             </section>
           )}
         </div>
-        <aside>
-          <section className="card player-card">
-            <div className="section-title">
-              <h2>
-                {side === "defense" ? "Select defender" : "Select player"}
-              </h2>
-              <span className="badge">{roster.length} players</span>
-            </div>
-            <p className="hint">Who’s making the play?</p>
-            <div className="player-grid">
-              {roster.map((p) => (
-                <button
-                  aria-label={`Select ${p.name}, jersey ${p.number}`}
-                  aria-pressed={player === p.id}
-                  className={player === p.id ? "selected" : ""}
-                  key={p.id}
-                  onClick={() => setPlayer(p.id)}
-                >
-                  <strong>{p.number}</strong>
-                  <span>{p.name.split(" ").at(-1)}</span>
-                </button>
-              ))}
-            </div>
-            <div className="selected-player">
-              <span className="live-dot" />
-              <strong>{selected?.name}</strong>
-              <small>{selected?.position}</small>
-            </div>
-            {side === "defense" && opponents.length > 0 && (
-              <label>
-                Opponent attacker
-                <select
-                  value={opponent}
-                  onChange={(e) => setOpponent(e.target.value)}
-                >
-                  <option value="">Not tagged</option>
-                  {opponents.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      #{p.number}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </section>
-          <section className="card event-card">
-            <div className="section-title">
-              <h2>{practice ? "Practice timeline" : "Game timeline"}</h2>
-              <span className="badge">{events.length}</span>
-            </div>
-            <button className="undo" disabled={!events.length} onClick={undo}>
-              <Undo2 size={16} />
-              Undo last event<kbd>U</kbd>
-            </button>
-            <div className="event-list">
-              {events.length === 0 ? (
-                <div className="empty-state">
-                  <Clock3 size={25} />
-                  <h3>Your first play awaits.</h3>
-                  <p>Select a player and tap the field.</p>
-                </div>
-              ) : (
-                [...events].reverse().map((e) => (
-                  <div className="event-row" key={e.id}>
-                    <button
-                      className="event-jump"
-                      onClick={() => {
-                        if (e.video_time !== null && video.current) {
-                          video.current.currentTime = e.video_time;
-                          video.current.scrollIntoView({
-                            behavior: "smooth",
-                            block: "center",
-                          });
-                        } else setEditing(e);
-                      }}
-                    >
-                      <span
-                        className={`event-dot ${e.result === "goal" ? "scored" : ""}`}
-                      />
-                      <span>
-                        <strong>
-                          #
-                          {
-                            data.players.find((p) => p.id === e.player_id)
-                              ?.number
-                          }{" "}
-                          · {label(e.type)}
-                          {e.side === "defense"
-                            ? e.type === "shot"
-                              ? " against"
-                              : " defended"
-                            : ""}
-                        </strong>
-                        <small>
-                          {practice ? "Set " : "Q"}
-                          {e.period} · {e.clock}{" "}
-                          {e.result ? `· ${label(e.result)}` : ""}
-                        </small>
-                      </span>
-                    </button>
-                    <button
-                      className="icon-button"
-                      aria-label={`Edit ${e.type} event`}
-                      onClick={() => setEditing(e)}
-                    >
-                      <Pencil size={14} />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-          <p className="keyboard-hint">
-            S shot · D dodge · P pick · U undo · Esc clear
-          </p>
-        </aside>
+        {!practice && sidebar}
       </div>
       <div className={`toast ${notice ? "visible" : ""}`} role="status">
         {notice && (

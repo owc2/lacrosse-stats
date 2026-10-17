@@ -108,7 +108,7 @@ Official references: [Pages Git integration](https://developers.cloudflare.com/p
 
 ## Games and practice
 
-The large **New +** button opens a choice between Game and Practice. Both types appear in the account’s recording library and have separate timelines and statistics. Practice uses sets instead of periods and supports the same field, goal, and local video tagging. Practice sessions do not appear in game spreadsheets or consume the free-game export allowance. Existing records remain games through migration `0003_practice_sessions.sql`.
+The large **New +** button opens a choice between Game and Practice. Both types appear in the account’s recording library and have separate timelines and statistics. Practice uses sets instead of periods and supports the same field, goal, and local video tagging. Its player selector sits to the left on larger screens, with a name/jersey search over the current team’s roster (including imported teams); on phones it stays above the field. Search ignores case and accents, supports combined name/number queries, and preserves the selected player. Practice sessions do not appear in game spreadsheets or consume the free-game export allowance. Existing records remain games through migration `0003_practice_sessions.sql`.
 
 The green SVG playing field uses a 110 × 60 yard coordinate system based on the supplied diagram: restraining lines 35 yards from each end, goals 15 yards from each end, three-yard crease radii, two-yard goal mouths, and wing lines ten yards from the sidelines. Only playing lines are drawn; dimension annotations and sideline facilities are omitted. Normalized event coordinates remain unchanged.
 
