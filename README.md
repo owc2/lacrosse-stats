@@ -3,7 +3,7 @@
 Live: **https://avenyx.xyz/lacrosse/**  
 Source: **https://github.com/owc2/lacrosse-stats** (private)
 
-React, Vite, TypeScript, Tailwind, Cloudflare Pages Functions, and D1. The front end and API deploy together from GitHub. Tracking is free and local-first; account sign-in is required for spreadsheet downloads. One game is free per account, then Pro is USD $20/month once Stripe is configured. Stripe remains disabled by request. Google/Apple integrations are implemented but await provider credentials.
+React, Vite, TypeScript, Tailwind, Cloudflare Pages Functions, and D1. The front end and API deploy together from GitHub. Tracking is free and local-first; account sign-in is required for spreadsheet downloads. One game is free per account, then Pro is USD $20/month once Stripe is configured. Google and email sign-in are available. Apple sign-in has been removed from the interface. Stripe payments remain disabled until the Stripe account and secrets are configured; see [STRIPE_SETUP.md](STRIPE_SETUP.md). The interface uses a fixed light monochrome palette, with green reserved for the playing field.
 
 ## How updates reach the website
 
@@ -73,7 +73,7 @@ npx wrangler d1 migrations apply lacrosse-stats --remote
 
 Ordinary UI/API changes deploy via GitHub automatically. Rare router/infrastructure changes can be published with `npm run deploy:router`. A manual full Pages deploy is `npm run deploy:pages`; it includes Functions too. Normal development should use Git-based publishing rather than creating competing manual deployments.
 
-For Stripe and Google/Apple setup, see [ACCOUNT_SETUP.md](ACCOUNT_SETUP.md). **Secrets now belong to the Pages project**, using `wrangler pages secret put NAME --project-name lacrosse-stats`, not the routing Worker. Configure Production secrets and redeploy after changes. Do not commit credentials or use `VITE_` variables for them.
+For account details, see [ACCOUNT_SETUP.md](ACCOUNT_SETUP.md); for payments, use [STRIPE_SETUP.md](STRIPE_SETUP.md). **Secrets now belong to the Pages project**, using `wrangler pages secret put NAME --project-name lacrosse-stats`, not the routing Worker. Configure Production secrets and redeploy after changes. Do not commit credentials or use `VITE_` variables for them.
 
 ## Source files
 

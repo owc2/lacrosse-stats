@@ -62,7 +62,10 @@ await page
   .first()
   .click();
 await page.getByRole("button", { name: "Continue with Google" }).waitFor();
-await page.getByRole("button", { name: "Continue with Apple" }).waitFor();
+assert.equal(
+  await page.getByRole("button", { name: "Continue with Apple" }).count(),
+  0,
+);
 await page.getByRole("button", { name: "New here? Create an account" }).click();
 const email = `ui-${crypto.randomUUID()}@example.test`,
   password = "Test-ui-password-29";

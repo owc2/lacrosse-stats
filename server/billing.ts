@@ -2,7 +2,7 @@ import { readText } from "./body";
 import Stripe from "stripe";
 import { respond, userFor } from "./auth";
 function stripeClient(env: Env) {
-  return new Stripe(env.STRIPE_SECRET_KEY, {
+  return new Stripe(env.STRIPE_SECRET_KEY.trim(), {
     httpClient: Stripe.createFetchHttpClient(),
   });
 }
@@ -23,7 +23,7 @@ export async function billingRoute(request: Request, env: Env) {
       event = await stripe.webhooks.constructEventAsync(
         text,
         request.headers.get("stripe-signature") ?? "",
-        env.STRIPE_WEBHOOK_SECRET,
+        env.STRIPE_WEBHOOK_SECRET.trim(),
         undefined,
         Stripe.createSubtleCryptoProvider(),
       );
@@ -122,27 +122,33 @@ export async function billingRoute(request: Request, env: Env) {
   )
     .bind(user.id, customer, "inactive")
     .run();
-  const checkout = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    customer,
-    client_reference_id: user.id,
-    subscription_data: { metadata: { user_id: user.id } },
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "usd",
-          unit_amount: 2000,
-          recurring: { interval: "month" },
-          product_data: {
-            name: "Lacrosse Stats Pro",
-            description: "Unlimited game and season spreadsheet downloads",
+  const checkout = await stripe.checkout.sessions.create(
+    {
+      mode: "subscription",
+      customer,
+      client_reference_id: user.id,
+      subscription_data: { metadata: { user_id: user.id } },
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "usd",
+            unit_amount: 2000,
+            recurring: { interval: "month" },
+            product_data: {
+              name: "Lacrosse Stats Pro",
+              description: "Unlimited game and season spreadsheet downloads",
+            },
           },
         },
-      },
-    ],
-    success_url: `${origin}/lacrosse/?billing=success#dashboard`,
-    cancel_url: `${origin}/lacrosse/?billing=cancelled#dashboard`,
-  });
+      ],
+      success_url: `${origin}/lacrosse/?billing=success#dashboard`,
+      cancel_url: `${origin}/lacrosse/?billing=cancelled#dashboard`,
+    },
+    {
+      // Give repeated clicks and network retries the same Checkout session.
+      idempotencyKey: `checkout-${user.id}-${Math.floor(Date.now() / 1800000)}`,
+    },
+  );
   return respond({ url: checkout.url });
 }

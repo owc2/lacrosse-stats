@@ -114,24 +114,21 @@ function AccountModal({
             Save recordings to your account and pick them up on another device.
           </p>
           <div className="social-signin">
-            {(["google", "apple"] as const).map((provider) => (
-              <button
-                key={provider}
-                className="secondary"
-                disabled={busy}
-                onClick={() => {
-                  if (!account.providers[provider]) {
-                    setError(
-                      `${provider === "google" ? "Google" : "Apple"} sign-in is awaiting provider setup. Please use email for now.`,
-                    );
-                    return;
-                  }
-                  location.assign(`/lacrosse/api/auth/${provider}`);
-                }}
-              >
-                Continue with {provider === "google" ? "Google" : "Apple"}
-              </button>
-            ))}
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                if (!account.providers.google) {
+                  setError(
+                    "Google sign-in is unavailable. Please use email for now.",
+                  );
+                  return;
+                }
+                location.assign("/lacrosse/api/auth/google");
+              }}
+            >
+              Continue with Google
+            </button>
             <span className="hint">or continue with email</span>
           </div>
           <form
