@@ -20,7 +20,8 @@ try {
   await page
     .getByLabel("Player text", { exact: true })
     .fill(
-      "Test Falcons lacrosse roster\n12 Alex Smith Attack\n30 Jordan Keeper Goalie",
+      " ".repeat(60000) +
+        "Test Falcons lacrosse roster\n12 Alex Smith Attack\n30 Jordan Keeper Goalie",
     );
   await page.getByRole("button", { name: "Create preview with AI" }).click();
   await page
