@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { analysisRoute } from "../server/analysis";
+import { analysisRoute, parseFactSelection } from "../server/analysis";
 import { demoData } from "../src/demo";
 function fixture(found = true) {
   const data = demoData();
@@ -37,15 +37,13 @@ function fixture(found = true) {
       },
     },
     AI: {
-      run: vi
-        .fn()
-        .mockResolvedValue({
-          response: JSON.stringify({
-            fact_ids: ["fact-1", "fake-fact"],
-            unsupported: false,
-            prose: "Invented advice: practice more; 999 goals",
-          }),
+      run: vi.fn().mockResolvedValue({
+        response: JSON.stringify({
+          fact_ids: ["fact-1", "fake-fact"],
+          unsupported: false,
+          prose: "Invented advice: practice more; 999 goals",
         }),
+      }),
     },
   } as unknown as Env;
   return { data, env, bindings };
@@ -104,5 +102,36 @@ describe("account analysis API", () => {
       env,
     );
     expect(malformed.status).toBe(400);
+  });
+});
+
+describe("Workers AI response compatibility", () => {
+  for (const value of [
+    { fact_ids: ["fact-1"], unsupported: false },
+    { response: { fact_ids: ["fact-1"], unsupported: false } },
+    {
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              fact_ids: ["fact-1"],
+              unsupported: false,
+            }),
+          },
+        },
+      ],
+    },
+  ]) {
+    it("accepts structured facts across supported envelopes", () => {
+      expect(parseFactSelection(value)).toEqual({
+        fact_ids: ["fact-1"],
+        unsupported: false,
+      });
+    });
+  }
+  it("rejects free-form model prose", () => {
+    expect(() =>
+      parseFactSelection("Practice more and score 999 goals"),
+    ).toThrow();
   });
 });

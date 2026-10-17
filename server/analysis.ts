@@ -115,28 +115,19 @@ export async function analysisRoute(request: Request, env: Env) {
           temperature: 0,
         },
       );
-      const generated =
-        typeof output === "string"
-          ? output
-          : output && "response" in output
-            ? output.response
-            : null;
-      if (generated) {
-        const parsed = z
-          .object({
-            fact_ids: z.array(z.string()).max(10),
-            unsupported: z.boolean(),
-          })
-          .parse(
-            typeof generated === "string" ? JSON.parse(generated) : generated,
-          );
-        selectedIds = [...new Set(parsed.fact_ids)].filter((id) =>
-          analysis.facts.some((f) => f.id === id),
-        );
-        unsupported = parsed.unsupported;
-        mode = "AI fact matching";
-      }
-    } catch {
+      const parsed = parseFactSelection(output);
+      selectedIds = [...new Set(parsed.fact_ids)]
+        .filter((id) => analysis.facts.some((f) => f.id === id))
+        .slice(0, 10);
+      unsupported = parsed.unsupported;
+      mode = "AI fact matching";
+    } catch (error) {
+      console.warn(
+        JSON.stringify({
+          message: "analysis_inference_unavailable",
+          reason: error instanceof Error ? error.name : "Unknown",
+        }),
+      );
       /* Verified facts remain available if inference is unavailable. */
     }
   }
@@ -150,4 +141,45 @@ export async function analysisRoute(request: Request, env: Env) {
         ? "This recording does not contain enough matching evidence to answer that question. Ask about a named player, shot type, period, situation, or tagged goalie."
         : "These figures refer only to this recording.",
   });
+}
+
+// Workers AI can return parsed JSON, legacy response envelopes, or chat-completion envelopes.
+// Only validated IDs cross this boundary; generated text is never sent to the client.
+export function parseFactSelection(output: unknown): {
+  fact_ids: string[];
+  unsupported: boolean;
+} {
+  let value = output;
+  for (let depth = 0; depth < 5; depth++) {
+    if (typeof value === "string") {
+      value = JSON.parse(value);
+      continue;
+    }
+    if (value && typeof value === "object") {
+      const row = value as Record<string, unknown>;
+      if ("fact_ids" in row)
+        return z
+          .object({
+            fact_ids: z.array(z.string()).max(50),
+            unsupported: z.boolean().default(false),
+          })
+          .parse(row);
+      if ("response" in row) {
+        value = row.response;
+        continue;
+      }
+      if ("result" in row) {
+        value = row.result;
+        continue;
+      }
+      if (Array.isArray(row.choices)) {
+        const choice = row.choices[0] as
+          { message?: { content?: unknown } } | undefined;
+        value = choice?.message?.content;
+        continue;
+      }
+    }
+    break;
+  }
+  throw Error("Invalid AI fact selection");
 }
