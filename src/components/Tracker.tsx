@@ -91,10 +91,7 @@ export function Tracker({ gameId }: { gameId: string }) {
       team_id: game.team_id,
       player_id: player,
       opponent_player_id: opponent || null,
-      goalie_id:
-        side === "defense" && type === "shot"
-          ? goalie || (selected?.position === "Goalie" ? selected.id : null)
-          : null,
+      goalie_id: side === "defense" && type === "shot" ? goalie || null : null,
       side,
       type,
       period,
