@@ -110,7 +110,22 @@ export async function analysisRoute(request: Request, env: Env) {
               }),
             },
           ],
-          response_format: { type: "json_object" },
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              type: "object",
+              properties: {
+                fact_ids: {
+                  type: "array",
+                  items: { type: "string", enum: ranked.map((f) => f.id) },
+                  maxItems: 10,
+                },
+                unsupported: { type: "boolean" },
+              },
+              required: ["fact_ids", "unsupported"],
+              additionalProperties: false,
+            },
+          },
           max_tokens: 300,
           temperature: 0,
         },

@@ -13,3 +13,5 @@ artifacts/
 *.p8
 server/build-meta.ts
 public/version.json
+
+wrangler.test.json

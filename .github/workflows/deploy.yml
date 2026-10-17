@@ -24,10 +24,12 @@ jobs:
       - name: Verify D1 account and export enforcement
         run: |
           npx wrangler d1 migrations apply lacrosse-stats --local
-          npx wrangler pages dev dist --port 8787 > "$RUNNER_TEMP/lacrosse-worker.log" 2>&1 &
+          node scripts/write-test-config.mjs
+          npx wrangler dev --config wrangler.test.json --port 8787 > "$RUNNER_TEMP/lacrosse-worker.log" 2>&1 &
           for attempt in $(seq 1 30); do
             if curl -fsS http://localhost:8787/lacrosse/api/health > /dev/null; then break; fi
             sleep 1
           done
+          curl -fsS http://localhost:8787/lacrosse/api/health || { cat "$RUNNER_TEMP/lacrosse-worker.log"; exit 1; }
           npm run test:paywall
           TEST_BASE=http://localhost:8787 npm run test:accounts
