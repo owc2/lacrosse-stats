@@ -1,4 +1,4 @@
-import { deleteGames, deleteRoster } from "../library-actions";
+import { deleteGames, deleteRoster, rosterTeams } from "../library-actions";
 import { RosterImport } from "./RosterImport";
 import { useState } from "react";
 import { ArrowRight, Upload, Users, CalendarDays } from "lucide-react";
@@ -180,12 +180,7 @@ export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
   const data = useData();
   const [adding, setAdding] = useState(false),
     [error, setError] = useState("");
-  const own = data.teams.filter(
-    (t) =>
-      data.players.some((p) => p.team_id === t.id && !p.opponent) ||
-      data.games.some((g) => g.team_id === t.id) ||
-      !data.games.some((g) => g.opponent_team_id === t.id),
-  );
+  const own = rosterTeams(data);
   return (
     <section className="library-page">
       <span className="eyebrow">YOUR ACCOUNT LIBRARY</span>

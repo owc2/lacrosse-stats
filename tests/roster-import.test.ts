@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { deleteGames, deleteRoster } from "../src/library-actions";
+import { deleteGames, deleteRoster, rosterTeams } from "../src/library-actions";
 import { demoData } from "../src/demo";
 import { dataSchema } from "../server/validation";
 import {
@@ -18,7 +18,9 @@ describe("roster imports and library deletion", () => {
     const next = deleteGames(d, new Set([id]));
     expect(next.games.some((g) => g.id === id)).toBe(false);
     expect(next.events.some((e) => e.game_id === id)).toBe(false);
-    expect(next.players).toEqual(d.players);
+    expect(next.players.filter((p) => !p.opponent)).toEqual(
+      d.players.filter((p) => !p.opponent),
+    );
     expect(dataSchema.safeParse(next).success).toBe(true);
   });
   it("deletes linked recordings, players and roster without dangling references", () => {
@@ -35,6 +37,43 @@ describe("roster imports and library deletion", () => {
       dataSchema.safeParse(deleteRoster(d, d.games[0].opponent_team_id))
         .success,
     ).toBe(true);
+  });
+  it("removes all three practice placeholders when deleting their roster", () => {
+    const source = demoData();
+    const team = source.games[0].team_id;
+    const game = source.games[0];
+    const placeholders = Array.from({ length: 3 }, () => ({
+      id: crypto.randomUUID(),
+      name: "Shooting practice",
+      created_at: new Date().toISOString(),
+    }));
+    const data = {
+      teams: [...source.teams.filter((t) => t.id === team), ...placeholders],
+      players: source.players.filter((p) => p.team_id === team),
+      games: placeholders.map((t) => ({
+        ...game,
+        id: crypto.randomUUID(),
+        opponent_team_id: t.id,
+        kind: "practice" as const,
+      })),
+      events: [],
+    };
+    expect(dataSchema.safeParse(data).success).toBe(true);
+    const next = deleteRoster(data, team);
+    expect(next).toEqual({ teams: [], players: [], games: [], events: [] });
+    expect(rosterTeams(next)).toEqual([]);
+    // Existing artifacts are hidden without guessing which empty rows to erase.
+    expect(rosterTeams({ ...next, teams: placeholders })).toEqual([]);
+  });
+  it("keeps a shared opponent placeholder until its last recording is deleted", () => {
+    const d = demoData(),
+      first = d.games[0];
+    const copy = { ...first, id: crypto.randomUUID() };
+    const source = { ...d, games: [...d.games, copy] };
+    const next = deleteGames(source, new Set([first.id]));
+    expect(next.teams.some((t) => t.id === first.opponent_team_id)).toBe(true);
+    expect(next.games.some((g) => g.id === copy.id)).toBe(true);
+    expect(dataSchema.safeParse(next).success).toBe(true);
   });
   it("validates AI output and refuses duplicate or invented-format numbers", () => {
     expect(parseRosterOutput({ response: JSON.stringify(roster) })).toEqual(
