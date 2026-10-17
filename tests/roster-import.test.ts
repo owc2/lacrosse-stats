@@ -68,6 +68,47 @@ describe("roster imports and library deletion", () => {
     ])
       expect(() => validRosterURL(u)).toThrow();
   });
+  it("blocks private DNS destinations before fetching website content", async () => {
+    const fetcher = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        Response.json({ Answer: [{ type: 1, data: "127.0.0.1" }] }),
+      );
+    const run = vi.fn();
+    const env = {
+      DB: {
+        prepare: (sql: string) => ({
+          bind() {
+            return this;
+          },
+          first: async () =>
+            sql.includes("JOIN users")
+              ? {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  email: "owner@example.test",
+                }
+              : { attempts: 1 },
+        }),
+      },
+      AI: { run },
+    } as unknown as Env;
+    try {
+      const res = await rosterImportRoute(
+        new Request("https://avenyx.xyz/lacrosse/api/roster-import", {
+          method: "POST",
+          headers: { Cookie: "lacrosse_session=fixture" },
+          body: JSON.stringify({ url: "https://example.com/roster" }),
+        }),
+        env,
+      );
+      expect(res.status).toBe(400);
+      expect(await res.text()).toContain("public website");
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(run).not.toHaveBeenCalled();
+    } finally {
+      fetcher.mockRestore();
+    }
+  });
   it("requires authentication before invoking AI", async () => {
     const run = vi.fn();
     const env = {
