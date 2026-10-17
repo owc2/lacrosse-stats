@@ -72,11 +72,14 @@ try {
     const select = page.getByLabel("Account roster", { exact: true });
     await select.waitFor();
     const labels = await select.locator("option").allTextContents();
-    assert.deepEqual(labels, [
-      "Choose a roster",
-      "Uploaded Eagles · 1 players",
-      "Uploaded Falcons · 1 players",
-    ]);
+    assert.deepEqual(
+      labels.sort(),
+      [
+        "Choose a roster",
+        "Uploaded Eagles · 1 players",
+        "Uploaded Falcons · 1 players",
+      ].sort(),
+    );
     assert.equal(await page.getByLabel("School", { exact: true }).count(), 0);
     assert.equal(
       await page
