@@ -71,7 +71,7 @@ describe("roster imports and library deletion", () => {
   it("blocks private DNS destinations before fetching website content", async () => {
     const fetcher = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(
+      .mockImplementation(async () =>
         Response.json({ Answer: [{ type: 1, data: "127.0.0.1" }] }),
       );
     const run = vi.fn();
