@@ -1,3 +1,4 @@
+import { ROSTER_TEXT_LIMIT } from "../roster-source";
 import { useState } from "react";
 import { playerPositions } from "../model";
 import { rosterPreviewSchema } from "../roster-preview";
@@ -61,13 +62,18 @@ export function RosterImport({ onClose }: { onClose: () => void }) {
             Player text
             <textarea
               rows={8}
-              maxLength={40000}
+              maxLength={ROSTER_TEXT_LIMIT}
               value={text}
               disabled={busy}
               onChange={(e) => setText(e.target.value)}
               placeholder={"1 Carson Brown Defense\n2 Walter Zhao Faceoff"}
             />
           </label>
+          <p className="hint" role="status">
+            {text.length.toLocaleString()} /{" "}
+            {ROSTER_TEXT_LIMIT.toLocaleString()} characters · Long rosters are
+            processed in sections.
+          </p>
           <button
             className="primary"
             disabled={
