@@ -127,3 +127,9 @@ Individual goalie analysis uses explicit `goalie_id` tags on defensive shots. Se
 Apply `0004_library_analysis.sql` before deploying these features. It adds nullable team creation timestamps and event goalie IDs; historical dates and goalie assignments remain unknown. Checks: `node tests/library-ui.mjs` against local Pages, `TEST_FRONT=https://avenyx.xyz/lacrosse/ node tests/library-ui.mjs` for a test-account live check including real inference, and `npm test` for import/statistics/security tests.
 
 References: [Workers AI binding](https://developers.cloudflare.com/pages/functions/bindings/#workers-ai), [JSON mode](https://developers.cloudflare.com/workers-ai/features/json-mode/).
+
+### Roster import and deletion
+
+My teams → Add new roster + accepts pasted player text or a public HTTPS roster page. Pages that block automated reads can be imported by pasting their player text. The authenticated `/lacrosse/api/roster-import` endpoint uses the existing Llama 3.3 70B Workers AI binding (no new key), limits requests to five per account per five minutes, bounds source size and time, validates redirect hosts, strips scripts, validates structured output, and requires an editable preview before saving. AI can misread or omit players; users must review names, jersey numbers and positions. Unknown positions are retained explicitly. Imports create a new roster and never overwrite one.
+
+My games provides Delete with confirmation, removing the selected recording and its events. My teams provides Delete roster with an explicit linked-recording count: confirming removes that roster, its players and every recording referencing it, including opponent references. Changes use the existing account-scoped sync and persist across reloads. Deletion does not reset the account's free-export entitlement.

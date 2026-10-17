@@ -1,3 +1,4 @@
+import { rosterImportRoute } from "./roster-import";
 import { analysisRoute } from "./analysis";
 import { BUILD_SHA } from "./build-meta";
 import { PayloadTooLarge } from "./body";
@@ -52,6 +53,8 @@ export default {
         origin !== url.origin
       )
         return respond({ error: "Origin not allowed" }, 403);
+      if (url.pathname === "/lacrosse/api/roster-import")
+        return await rosterImportRoute(request, env);
       if (url.pathname === "/lacrosse/api/analysis")
         return await analysisRoute(request, env);
       if (url.pathname.startsWith("/lacrosse/api/auth/"))

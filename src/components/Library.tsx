@@ -1,3 +1,5 @@
+import { deleteGames, deleteRoster } from "../library-actions";
+import { RosterImport } from "./RosterImport";
 import { useState } from "react";
 import { ArrowRight, Upload, Users, CalendarDays } from "lucide-react";
 import { store, useData } from "../store";
@@ -137,6 +139,27 @@ export function MyGames({
               >
                 Open tracker
               </button>
+              <button
+                className="text-button"
+                aria-label={`Delete ${g.opponent}`}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Delete ${g.opponent} and its ${es.length} events? This cannot be undone.`,
+                    )
+                  ) {
+                    try {
+                      store.update((d) => deleteGames(d, new Set([g.id])));
+                    } catch (e) {
+                      setError(
+                        e instanceof Error ? e.message : "Unable to delete",
+                      );
+                    }
+                  }
+                }}
+              >
+                Delete
+              </button>
             </article>
           );
         })}
@@ -155,6 +178,8 @@ export function MyGames({
 }
 export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
   const data = useData();
+  const [adding, setAdding] = useState(false),
+    [error, setError] = useState("");
   const own = data.teams.filter(
     (t) =>
       data.players.some((p) => p.team_id === t.id && !p.opponent) ||
@@ -164,7 +189,16 @@ export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
   return (
     <section className="library-page">
       <span className="eyebrow">YOUR ACCOUNT LIBRARY</span>
-      <h1>My teams</h1>
+      <div className="page-heading">
+        <h1>My teams</h1>
+        <button className="primary" onClick={() => setAdding(true)}>
+          Add new roster +
+        </button>
+      </div>
+      {adding && <RosterImport onClose={() => setAdding(false)} />}
+      <p role="alert" className="account-error">
+        {error}
+      </p>
       <p>
         Your teams and imported rosters. Historical creation dates are shown
         only when recorded.
@@ -198,6 +232,30 @@ export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
                     : "not recorded"}
                 </span>
                 <ArrowRight size={18} />
+              </button>
+              <button
+                className="text-button"
+                aria-label={`Delete roster ${t.name}`}
+                onClick={() => {
+                  const count = data.games.filter(
+                    (g) => g.team_id === t.id || g.opponent_team_id === t.id,
+                  ).length;
+                  if (
+                    window.confirm(
+                      `Delete ${t.name}, its ${players.length} players and ${count} linked recordings with all their events? This cannot be undone.`,
+                    )
+                  ) {
+                    try {
+                      store.update((d) => deleteRoster(d, t.id));
+                    } catch (e) {
+                      setError(
+                        e instanceof Error ? e.message : "Unable to delete",
+                      );
+                    }
+                  }
+                }}
+              >
+                Delete roster
               </button>
             </article>
           );

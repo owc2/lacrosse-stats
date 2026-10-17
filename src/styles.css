@@ -2570,3 +2570,42 @@ td small {
     max-height: 60vh;
   }
 }
+.roster-import {
+  margin: 24px 0;
+  padding: 24px;
+}
+.roster-import label {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+.roster-import textarea {
+  width: 100%;
+  border: 1px solid #aaa;
+  border-radius: 12px;
+  padding: 12px;
+  background: white;
+  color: #111;
+  font: inherit;
+}
+.roster-preview-rows {
+  max-height: 460px;
+  overflow: auto;
+  margin: 20px 0;
+}
+.roster-preview-row {
+  display: grid;
+  grid-template-columns: 70px minmax(100px, 1fr) 150px auto;
+  gap: 10px;
+  margin: 10px 0;
+  align-items: center;
+}
+.roster-preview-row input {
+  min-width: 0;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .roster-preview-row {
+    grid-template-columns: 60px minmax(100px, 1fr);
+  }
+}
