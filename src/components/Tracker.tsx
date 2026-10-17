@@ -165,7 +165,9 @@ export function Tracker({ gameId }: { gameId: string }) {
       <section className="card player-card">
         <div className="section-title">
           <h2>{side === "defense" ? "Select defender" : "Select player"}</h2>
-          <span className="badge">{roster.length} players</span>
+          <span className="badge">
+            {roster.length} {roster.length === 1 ? "player" : "players"}
+          </span>
         </div>
         <p className="hint">Who’s making the play?</p>
         {practice && (
@@ -186,7 +188,8 @@ export function Tracker({ gameId }: { gameId: string }) {
               id="player-search-results"
               role="status"
             >
-              {visibleRoster.length} of {roster.length} players
+              {visibleRoster.length} of {roster.length}{" "}
+              {roster.length === 1 ? "player" : "players"}
             </p>
           </>
         )}

@@ -2280,3 +2280,12 @@ td small {
     grid-template-columns: 270px minmax(0, 1fr);
   }
 }
+@media (min-width: 801px) {
+  .practice-tracker > aside {
+    position: sticky;
+    top: 100px;
+  }
+  .practice-tracker .player-card {
+    position: static;
+  }
+}

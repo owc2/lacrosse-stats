@@ -145,6 +145,7 @@ await search.fill("88");
 await page
   .getByRole("button", { name: "Select Jordan Chen, jersey 88" })
   .waitFor();
+await page.evaluate(() => window.scrollTo(0, 0));
 await page.screenshot({
   path: "test-results/practice-search-desktop.png",
   fullPage: true,
