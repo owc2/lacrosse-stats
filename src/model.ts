@@ -22,9 +22,18 @@ export const playerPositions = [
   "LSM",
   "F/O",
   "SSDM",
+  "Short Stick",
   "Attack/Midfield",
   "Unknown",
 ] as const;
+// Canonicalize explicit source labels instead of relying on AI interpretation.
+export function normalizeRosterPosition(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const text = value.trim();
+  if (/\bface[\s-]?off\b|^f\s*\/\s*o$|^fo$/i.test(text)) return "F/O";
+  if (/\bshort[\s-]+stick\b/i.test(text)) return "Short Stick";
+  return text;
+}
 export const playerSchema = z.object({
   id,
   team_id: id,
@@ -35,7 +44,10 @@ export const playerSchema = z.object({
     .min(1)
     .max(3)
     .regex(/^\d{1,3}$/),
-  position: z.enum([...playerPositions, "Opponent"]),
+  position: z.preprocess(
+    normalizeRosterPosition,
+    z.enum([...playerPositions, "Opponent"]),
+  ),
   opponent: z.boolean(),
 });
 export const gameSchema = z.object({

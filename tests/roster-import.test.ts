@@ -172,3 +172,58 @@ describe("roster imports and library deletion", () => {
     expect(run).not.toHaveBeenCalled();
   });
 });
+
+describe("explicit roster position mapping", () => {
+  it("maps faceoff variants to F/O and short-stick variants to Short Stick", async () => {
+    const { normalizeRosterPosition, playerSchema } =
+      await import("../src/model");
+    for (const label of [
+      "faceoff",
+      "Faceoff Specialist",
+      "Faceoff FO 5'10\" 190 lbs",
+      "face-off",
+      "FO",
+      "F/O",
+    ])
+      expect(normalizeRosterPosition(label)).toBe("F/O");
+    for (const label of [
+      "short stick",
+      "Short Stick SS 6'0\" 190 lbs",
+      "short-stick",
+    ])
+      expect(normalizeRosterPosition(label)).toBe("Short Stick");
+    expect(normalizeRosterPosition("SSDM")).toBe("SSDM");
+    expect(
+      playerSchema.parse({
+        id: crypto.randomUUID(),
+        team_id: crypto.randomUUID(),
+        name: "Player",
+        number: "5",
+        position: "Short Stick",
+        opponent: false,
+      }).position,
+    ).toBe("Short Stick");
+    expect(
+      parseRosterOutput({
+        name: "Roster",
+        players: [
+          { name: "Faceoff Player", number: "2", position: "Faceoff" },
+          { name: "Short Stick Player", number: "5", position: "short stick" },
+        ],
+      }).players.map((p) => p.position),
+    ).toEqual(["F/O", "Short Stick"]);
+  });
+  it("restores website positions by jersey and name when AI misclassifies them", async () => {
+    const { restoreSourcePositions } = await import("../server/roster-page");
+    const players = [
+      { name: "Walter Zhao", number: "2", position: "Midfield" as const },
+      { name: "Liam Burke", number: "5", position: "SSDM" as const },
+      { name: "Different Player", number: "12", position: "Defense" as const },
+    ];
+    const source =
+      "Jersey #2 | Player name: Walter Zhao | Position: Faceoff FO\nJersey #5 | Player name: Liam Burke | Position: Short Stick SS\nJersey #12 | Player name: Another Player | Position: Faceoff";
+    expect(
+      restoreSourcePositions(players, source).map((p) => p.position),
+    ).toEqual(["F/O", "Short Stick", "Defense"]);
+  });
+});
