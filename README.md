@@ -141,3 +141,5 @@ Recording deletion also removes its now-unused opponent/practice placeholder tea
 ### Browser navigation
 
 App screens use History API entries under `/lacrosse/`, with hash routes compatible with existing bookmarks. Browser Back and Forward restore the previous screen and its recording/roster ID; repeated clicks on the current screen do not add duplicate entries. Recording links such as `#games:<id>`, `#practice:<id>`, `#analysis:<id>` and roster setup links `#setup:<team-id>` also survive reloads. Hash changes made by links update the rendered screen. Account authentication still gates private libraries and recordings.
+
+Game/practice setup keeps existing roster selection compact: choose an account roster, then use **Edit team** only when changing its name or adding/removing players. **Create a new team** is the first dropdown option and reveals the creation form; after creating a team, its player editor opens automatically. Switching to another saved roster closes the editor. Removing players referenced by recorded events (including goalie tags) is disabled to preserve historical references.

@@ -35,13 +35,17 @@ export function Setup({
       "",
   );
   const [message, setMessage] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const creatingTeam = creating || !teamId;
   const roster = data.players.filter(
     (p) => p.team_id === teamId && !p.opponent,
   );
   useEffect(() => {
+    if (creating) return;
     if (teamId && data.teams.some((t) => t.id === teamId)) return;
     setTeamId(teams[0]?.id ?? "");
-  }, [teamId, data]);
+  }, [teamId, data, creating]);
   function team(form: HTMLFormElement) {
     const f = new FormData(form),
       id = uid(),
@@ -52,6 +56,8 @@ export function Setup({
       teams: [...d.teams, { id, name, created_at: new Date().toISOString() }],
     }));
     setTeamId(id);
+    setCreating(false);
+    setEditing(true);
     setMessage(`${name} created.`);
     form.reset();
   }
@@ -167,10 +173,16 @@ export function Setup({
                 aria-label={
                   account.user ? "Account roster" : "Temporary roster"
                 }
-                value={teamId}
-                onChange={(e) => setTeamId(e.target.value)}
+                value={creatingTeam ? "__new__" : teamId}
+                onChange={(e) => {
+                  const isNew = e.target.value === "__new__";
+                  setCreating(isNew);
+                  setTeamId(isNew ? "" : e.target.value);
+                  setEditing(false);
+                  setMessage("");
+                }}
               >
-                <option value="">Choose a roster</option>
+                <option value="__new__">Create a new team</option>
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} ·{" "}
@@ -192,54 +204,108 @@ export function Setup({
                   )}
               </select>
             </label>
-            <p className="hint">
-              {account.user
-                ? "Choose a saved roster from your account. Add or upload rosters in My teams."
-                : "Sign in to choose your saved rosters, or create a temporary team below."}
-            </p>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => (account.user ? onRosters() : openAccount())}
-            >
-              {account.user
-                ? "Manage / upload rosters"
-                : "Sign in for saved rosters"}
-            </button>
+            {!creatingTeam && (
+              <button
+                type="button"
+                className="secondary"
+                aria-expanded={editing}
+                aria-controls="team-editor"
+                onClick={() => setEditing(!editing)}
+              >
+                {editing ? "Done editing" : "Edit team"}
+              </button>
+            )}
+            {creatingTeam && (
+              <>
+                <p className="hint">
+                  {account.user
+                    ? "Choose a saved roster from your account. Add or upload rosters in My teams."
+                    : "Sign in to choose your saved rosters, or create a temporary team below."}
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => (account.user ? onRosters() : openAccount())}
+                >
+                  {account.user
+                    ? "Manage / upload rosters"
+                    : "Sign in for saved rosters"}
+                </button>
+              </>
+            )}
             <p className="roster-message" role="status">
               {message}
             </p>
           </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              try {
-                team(e.currentTarget);
-              } catch (error) {
-                setMessage(
-                  error instanceof Error
-                    ? error.message
-                    : "Could not save team",
-                );
-              }
-            }}
-          >
-            <label>
-              Team name
-              <input
-                name="name"
-                placeholder="e.g. Westfield Lacrosse"
-                required
-                maxLength={120}
-              />
-            </label>
-            <button className="secondary">
-              <Plus size={17} />
-              Create team
-            </button>
-          </form>
-          {teamId && (
-            <>
+          {creatingTeam && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                try {
+                  team(e.currentTarget);
+                } catch (error) {
+                  setMessage(
+                    error instanceof Error
+                      ? error.message
+                      : "Could not save team",
+                  );
+                }
+              }}
+            >
+              <label>
+                Team name
+                <input
+                  name="name"
+                  placeholder="e.g. Westfield Lacrosse"
+                  required
+                  maxLength={120}
+                />
+              </label>
+              <button className="secondary">
+                <Plus size={17} />
+                Create team
+              </button>
+            </form>
+          )}
+          {!creatingTeam && teamId && editing && (
+            <div id="team-editor">
+              <h3>Edit team</h3>
+              <form
+                key={teamId}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = String(
+                    new FormData(e.currentTarget).get("team_name"),
+                  ).trim();
+                  if (!name) return;
+                  try {
+                    store.update((d) => ({
+                      ...d,
+                      teams: d.teams.map((t) =>
+                        t.id === teamId ? { ...t, name } : t,
+                      ),
+                    }));
+                    setMessage("Team name saved.");
+                  } catch (error) {
+                    setMessage(
+                      error instanceof Error
+                        ? error.message
+                        : "Could not save team",
+                    );
+                  }
+                }}
+              >
+                <label>
+                  Team name
+                  <input
+                    name="team_name"
+                    maxLength={120}
+                    required
+                    defaultValue={data.teams.find((t) => t.id === teamId)?.name}
+                  />
+                </label>
+                <button className="secondary">Save team name</button>
+              </form>
               <hr />
               <h3>Add a player</h3>
               <form
@@ -302,7 +368,12 @@ export function Setup({
                     <button
                       className="icon-button"
                       aria-label={`Remove ${p.name}`}
-                      disabled={data.events.some((e) => e.player_id === p.id)}
+                      disabled={data.events.some(
+                        (e) =>
+                          e.player_id === p.id ||
+                          e.goalie_id === p.id ||
+                          e.opponent_player_id === p.id,
+                      )}
                       onClick={() =>
                         store.update((d) => ({
                           ...d,
@@ -315,7 +386,7 @@ export function Setup({
                   </div>
                 ))}
               </div>
-            </>
+            </div>
           )}
         </section>
         <section className="card">
@@ -379,7 +450,10 @@ export function Setup({
                 </p>
               </>
             )}
-            <button className="primary" disabled={!teamId || !roster.length}>
+            <button
+              className="primary"
+              disabled={creatingTeam || !teamId || !roster.length}
+            >
               Start tracking
               <ArrowRight size={18} />
             </button>

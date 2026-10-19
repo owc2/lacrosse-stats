@@ -75,7 +75,7 @@ try {
     assert.deepEqual(
       labels.sort(),
       [
-        "Choose a roster",
+        "Create a new team",
         "Uploaded Eagles · 1 players",
         "Uploaded Falcons · 1 players",
       ].sort(),
@@ -87,7 +87,57 @@ try {
         .count(),
       0,
     );
+    await select.selectOption("__new__");
+    await page
+      .getByRole("button", { name: "Create team", exact: true })
+      .waitFor();
+    assert.equal(await select.inputValue(), "__new__");
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Edit team", exact: true })
+        .count(),
+      0,
+    );
     await select.selectOption(id);
+    assert.equal(
+      await page.getByLabel("Team name", { exact: true }).count(),
+      0,
+    );
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Add player", exact: true })
+        .count(),
+      0,
+    );
+    assert.equal(await page.locator(".roster-list").count(), 0);
+    await page.getByRole("button", { name: "Edit team", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Add player", exact: true })
+      .waitFor();
+    const previousName = await page
+      .getByLabel("Team name", { exact: true })
+      .inputValue();
+    await page.getByLabel("Team name", { exact: true }).fill("Renamed roster");
+    await page
+      .getByRole("button", { name: "Save team name", exact: true })
+      .click();
+    assert.match(
+      await select.locator("option:checked").textContent(),
+      /Renamed roster/,
+    );
+    await page.getByLabel("Team name", { exact: true }).fill(previousName);
+    await page
+      .getByRole("button", { name: "Save team name", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Done editing", exact: true })
+      .click();
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Add player", exact: true })
+        .count(),
+      0,
+    );
     await page
       .getByLabel(kind === "practice" ? "Practice name" : "Opponent", {
         exact: true,
@@ -115,7 +165,7 @@ try {
       .getByLabel("Account roster", { exact: true })
       .locator("option")
       .allTextContents(),
-    ["Choose a roster", "Private Other Account · 1 players"],
+    ["Create a new team", "Private Other Account · 1 players"],
   );
   const guestPage = await guest.newPage();
   await guestPage.goto(base + "#setup");
@@ -125,10 +175,37 @@ try {
       .getByLabel("Temporary roster", { exact: true })
       .locator("option")
       .allTextContents(),
-    ["Choose a roster"],
+    ["Create a new team"],
+  );
+  await guestPage
+    .getByLabel("Team name", { exact: true })
+    .fill("New temporary team");
+  await guestPage
+    .getByRole("button", { name: "Create team", exact: true })
+    .click();
+  await guestPage.getByLabel("Jersey", { exact: true }).fill("9");
+  await guestPage.getByLabel("Name", { exact: true }).fill("New Player");
+  await guestPage
+    .getByLabel("Position", { exact: true })
+    .selectOption("Short Stick");
+  await guestPage
+    .getByRole("button", { name: "Add player", exact: true })
+    .click();
+  await guestPage
+    .getByRole("button", { name: "Done editing", exact: true })
+    .click();
+  assert.equal(
+    await guestPage.getByLabel("Team name", { exact: true }).count(),
+    0,
+  );
+  assert.equal(
+    await guestPage
+      .getByRole("button", { name: "Start tracking", exact: true })
+      .isEnabled(),
+    true,
   );
   console.log(
-    "Account-only roster options, no built-in JHU, correct game/practice team IDs, account isolation and empty guest picker passed.",
+    "Account-only roster options, no built-in JHU, correct game/practice team IDs, account isolation new-team option, compact selection, explicit editing, renaming and guest creation passed.",
   );
 } finally {
   for (const c of [owner, other])
