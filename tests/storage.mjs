@@ -42,7 +42,12 @@ await recover
 const restored = await recover.evaluate(
   () => JSON.parse(sessionStorage.getItem("lacrosse-guest-session")).data,
 );
-assert.deepEqual(restored, data.data);
+assert.deepEqual(restored, {
+  ...data.data,
+  teams: data.data.teams.map((t) => ({ created_at: null, ...t })),
+  games: data.data.games.map((g) => ({ kind: "game", ...g })),
+  events: data.data.events.map((e) => ({ goalie_id: null, ...e })),
+});
 await page.getByRole("button", { name: "New session" }).click();
 await page.getByRole("button", { name: /Track a game/ }).click();
 await page.getByLabel("Team name", { exact: true }).fill("Quota Test");
@@ -58,13 +63,22 @@ await page.evaluate(() => {
 await page.getByLabel("Jersey", { exact: true }).fill("9");
 await page.getByLabel("Name", { exact: true }).fill("Unsaved Player");
 await page.getByRole("button", { name: "Add player", exact: true }).click();
+await page.getByRole("button", { name: "Save roster", exact: true }).click();
 await page
   .getByText("Couldn’t save on this device. Storage is full or unavailable.", {
     exact: true,
   })
   .first()
   .waitFor();
-assert.equal(await page.locator(".roster-list>div").count(), 0);
+assert.equal(await page.locator(".roster-list>div").count(), 1);
+assert.equal(
+  await page.evaluate(() =>
+    JSON.parse(
+      sessionStorage.getItem("lacrosse-guest-session"),
+    ).data.players.some((p) => p.name === "Unsaved Player"),
+  ),
+  false,
+);
 console.log(
   "Corrupt-data preservation, backup restore, and storage-quota failure handling passed.",
 );
