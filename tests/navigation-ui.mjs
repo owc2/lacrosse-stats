@@ -112,16 +112,91 @@ try {
   await page
     .getByRole("button", { name: "Open team History Eagles", exact: true })
     .click();
-  await page.waitForURL("**/#setup:" + team);
-  await page.getByLabel("Account roster", { exact: true }).waitFor();
+  const editor = page.getByRole("dialog", { name: "Edit roster", exact: true });
+  await editor.waitFor();
+  assert.equal(new URL(page.url()).hash, "#my-teams");
   assert.equal(
-    await page.getByLabel("Account roster", { exact: true }).inputValue(),
-    team,
+    await editor.getByLabel("Account roster", { exact: true }).count(),
+    0,
+  );
+  await editor
+    .getByLabel("Team name", { exact: true })
+    .fill("Renamed History Eagles");
+  await editor.getByLabel("Jersey", { exact: true }).fill("99");
+  await editor.getByLabel("Name", { exact: true }).fill("Modal Player");
+  await editor.getByRole("button", { name: "Add player", exact: true }).click();
+  const beforeSave = await (await ctx.request.get(api + "sync")).json();
+  assert.equal(
+    beforeSave.teams.find((t) => t.id === team).name,
+    "History Eagles",
+  );
+  await editor
+    .getByRole("button", { name: "Save roster", exact: true })
+    .click();
+  await editor.waitFor({ state: "detached" });
+  await page
+    .getByRole("button", {
+      name: "Open team Renamed History Eagles",
+      exact: true,
+    })
+    .waitFor();
+  const saved = await (await ctx.request.get(api + "sync")).json();
+  assert.equal(
+    saved.teams.find((t) => t.id === team).name,
+    "Renamed History Eagles",
+  );
+  assert.equal(
+    saved.players.some((p) => p.name === "Modal Player"),
+    true,
+  );
+  await page.reload();
+  await page
+    .getByRole("button", {
+      name: "Open team Renamed History Eagles",
+      exact: true,
+    })
+    .click();
+  await editor.waitFor();
+  assert.equal(
+    await editor.getByLabel("Team name", { exact: true }).inputValue(),
+    "Renamed History Eagles",
+  );
+  await editor
+    .getByLabel("Team name", { exact: true })
+    .fill("Discard this draft");
+  await page.keyboard.press("Escape");
+  await editor.waitFor({ state: "detached" });
+  assert.equal(new URL(page.url()).hash, "#my-teams");
+  await page
+    .getByRole("button", {
+      name: "Open team Renamed History Eagles",
+      exact: true,
+    })
+    .click();
+  await editor.waitFor();
+  assert.equal(
+    await editor.getByLabel("Team name", { exact: true }).inputValue(),
+    "Renamed History Eagles",
+  );
+  await editor
+    .getByRole("button", { name: "Close roster editor", exact: true })
+    .click();
+  await editor.waitFor({ state: "detached" });
+  assert.equal(
+    await page
+      .getByRole("button", {
+        name: "Open team Renamed History Eagles",
+        exact: true,
+      })
+      .evaluate((e) => e === document.activeElement),
+    true,
   );
   await page.goBack();
-  await page.getByRole("heading", { name: "My teams", exact: true }).waitFor();
+  await page
+    .getByRole("heading", { name: "Practice timeline", exact: true })
+    .waitFor();
   await page.goForward();
-  await page.waitForURL("**/#setup:" + team);
+  await page.getByRole("heading", { name: "My teams", exact: true }).waitFor();
   await page.evaluate(() => {
     location.hash = "dictionary";
   });
@@ -129,7 +204,7 @@ try {
     .getByRole("heading", { name: "Keep every tag consistent." })
     .waitFor();
   console.log(
-    "Live Back/Forward, per-recording history, reload, roster detail links, duplicate-click prevention and external hash navigation passed.",
+    "Live Back/Forward, per-recording history, reload, in-place roster modal editing/saving, discard and focus restoration, duplicate-click prevention and external hash navigation passed.",
   );
 } finally {
   await ctx.request.put(api + "sync", {

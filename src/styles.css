@@ -2609,3 +2609,23 @@ td small {
     grid-template-columns: 60px minmax(100px, 1fr);
   }
 }
+.roster-editor-modal {
+  width: min(760px, calc(100vw - 30px));
+}
+.roster-editor-modal > .section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.roster-editor-modal fieldset {
+  min-width: 0;
+}
+.team-editor-actions {
+  position: sticky;
+  bottom: -25px;
+  padding: 18px 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+}

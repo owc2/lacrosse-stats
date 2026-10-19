@@ -1,7 +1,8 @@
+import { Setup } from "./Setup";
 import { deleteGames, deleteRoster, rosterTeams } from "../library-actions";
 import { RosterImport } from "./RosterImport";
-import { useState } from "react";
-import { ArrowRight, Upload, Users, CalendarDays } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Upload, Users, CalendarDays, X } from "lucide-react";
 import { store, useData } from "../store";
 import { importSpreadsheet, mergeImport } from "../import";
 import { sessionKind, type Data } from "../model";
@@ -176,11 +177,13 @@ export function MyGames({
     </section>
   );
 }
-export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
+export function MyTeams() {
   const data = useData();
   const [adding, setAdding] = useState(false),
     [error, setError] = useState("");
   const own = rosterTeams(data);
+  const [editingId, setEditingId] = useState(""),
+    [savedMessage, setSavedMessage] = useState("");
   return (
     <section className="library-page">
       <span className="eyebrow">YOUR ACCOUNT LIBRARY</span>
@@ -191,6 +194,18 @@ export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
         </button>
       </div>
       {adding && <RosterImport onClose={() => setAdding(false)} />}
+      <p role="status">{savedMessage}</p>
+      {editingId && (
+        <RosterEditorDialog
+          key={editingId}
+          teamId={editingId}
+          onClose={() => setEditingId("")}
+          onSaved={(message) => {
+            setSavedMessage(message);
+            setEditingId("");
+          }}
+        />
+      )}
       <p role="alert" className="account-error">
         {error}
       </p>
@@ -208,7 +223,10 @@ export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
             <article className="card library-row" key={t.id}>
               <button
                 className="library-row-main"
-                onClick={() => onOpen(t.id)}
+                onClick={() => {
+                  setSavedMessage("");
+                  setEditingId(t.id);
+                }}
                 aria-label={`Open team ${t.name}`}
               >
                 <span className="team-avatar">
@@ -263,5 +281,54 @@ export function MyTeams({ onOpen }: { onOpen: (teamId: string) => void }) {
         </div>
       )}
     </section>
+  );
+}
+
+function RosterEditorDialog({
+  teamId,
+  onClose,
+  onSaved,
+}: {
+  teamId: string;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="modal roster-editor-modal"
+      aria-labelledby="roster-editor-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!saving) onClose();
+      }}
+    >
+      <div className="section-title">
+        <h2 id="roster-editor-title">Edit roster</h2>
+        <button
+          className="icon-button"
+          aria-label="Close roster editor"
+          disabled={saving}
+          onClick={onClose}
+        >
+          <X size={20} />
+        </button>
+      </div>
+      <Setup
+        initialTeamId={teamId}
+        editorOnly
+        onGame={() => {}}
+        onRosters={() => {}}
+        onSaved={onSaved}
+        onSavingChange={setSaving}
+      />
+    </dialog>
   );
 }

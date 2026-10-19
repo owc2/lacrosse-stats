@@ -498,13 +498,7 @@ export default function App() {
             {account.user && view === "my-games" && (
               <MyGames onAnalyze={analyze} onTrack={track} />
             )}
-            {account.user && view === "my-teams" && (
-              <MyTeams
-                onOpen={(id) => {
-                  go("setup", id);
-                }}
-              />
-            )}
+            {account.user && view === "my-teams" && <MyTeams />}
             {account.user && view === "subscriptions" && <Subscriptions />}
             {account.user && view === "analysis" && (
               <GameAnalysis
