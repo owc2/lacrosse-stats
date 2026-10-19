@@ -297,8 +297,15 @@ function RosterEditorDialog({
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     const node = dialog.current;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     node?.showModal();
-    return () => node?.close();
+    return () => {
+      node?.close();
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
   }, []);
   return (
     <dialog
