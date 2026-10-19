@@ -1,8 +1,9 @@
+import { animatePageChange } from "./motion";
 import { useAccount, openAccount } from "./account";
 import { MyGames, MyTeams } from "./components/Library";
 import { GameAnalysis } from "./components/GameAnalysis";
 import { AccountButton, Subscriptions } from "./components/Account";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -28,6 +29,14 @@ export default function App() {
   const account = useAccount();
   const [route, setRoute] = useState(() => parseRoute(location.hash));
   const { view } = route;
+  const routeRef = useRef(route);
+  const historyIndex = useRef<number>(history.state?.lacrosseIndex ?? 0);
+  function transitionTo(next: Route, direction: "forward" | "back") {
+    if (routeHash(routeRef.current) === routeHash(next)) return;
+    routeRef.current = next;
+    animatePageChange(() => setRoute(routeRef.current), direction);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
   const analysisId = view === "analysis" ? route.id : "";
   const teamToOpen =
     view === "setup" || view === "practice-setup" ? route.id : "";
@@ -44,9 +53,24 @@ export default function App() {
       : (data.games.filter((g) => sessionKind(g) === "practice").at(-1)?.id ??
         "");
   useEffect(() => {
+    history.replaceState(
+      { ...history.state, lacrosseIndex: historyIndex.current },
+      "",
+      location.href,
+    );
     const restore = () => {
-      setRoute(parseRoute(location.hash));
-      window.scrollTo({ top: 0, behavior: "instant" });
+      const next = parseRoute(location.hash);
+      if (routeHash(routeRef.current) === routeHash(next)) return;
+      const index = history.state?.lacrosseIndex ?? historyIndex.current + 1;
+      const direction = index < historyIndex.current ? "back" : "forward";
+      historyIndex.current = index;
+      if (history.state?.lacrosseIndex == null)
+        history.replaceState(
+          { ...history.state, lacrosseIndex: index },
+          "",
+          location.href,
+        );
+      transitionTo(next, direction);
     };
     window.addEventListener("popstate", restore);
     window.addEventListener("hashchange", restore);
@@ -73,14 +97,35 @@ export default function App() {
     const next: Route = { view: v, id };
     const hash = routeHash(next);
     // Each distinct screen/detail gets its own entry. Repeated taps stay on one entry.
-    if (location.hash !== hash)
+    if (location.hash !== hash) {
+      historyIndex.current += 1;
       history.pushState(
-        null,
+        { lacrosseIndex: historyIndex.current },
         "",
         `${location.pathname}${location.search}${hash}`,
       );
-    setRoute(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    const tabs: View[] = [
+      "home",
+      "my-games",
+      "analysis",
+      "games",
+      "practice",
+      "my-teams",
+      "setup",
+      "practice-setup",
+      "subscriptions",
+      "dashboard",
+      "practice-insights",
+      "dictionary",
+      "new",
+    ];
+    transitionTo(
+      next,
+      tabs.indexOf(v) < tabs.indexOf(routeRef.current.view)
+        ? "back"
+        : "forward",
+    );
   }
   function analyze(id: string) {
     go("analysis", id);
@@ -177,7 +222,10 @@ export default function App() {
           </button>
         </div>
       </header>
-      <main className={view === "home" ? "landing" : "app-main"}>
+      <main
+        data-page={view}
+        className={view === "home" ? "landing" : "app-main"}
+      >
         {view === "home" ? (
           <>
             <section className="hero">

@@ -1,3 +1,4 @@
+import { useDialogMotion } from "../motion";
 import { useEffect, useRef, useState } from "react";
 import {
   Crosshair,
@@ -594,6 +595,8 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
     [error, setError] = useState("");
   const data = useData();
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeAnimated = useDialogMotion(dialog);
+  const close = () => closeAnimated(onClose);
   useEffect(() => {
     dialog.current?.showModal();
     const previous = document.activeElement;
@@ -608,9 +611,12 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
       ref={dialog}
       className="modal"
       aria-labelledby="event-editor-title"
-      onCancel={onClose}
+      onCancel={(ev) => {
+        ev.preventDefault();
+        close();
+      }}
       onClick={(ev) => {
-        if (ev.target === dialog.current) onClose();
+        if (ev.target === dialog.current) close();
       }}
     >
       <div className="section-title">
@@ -618,7 +624,7 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
         <button
           className="icon-button"
           aria-label="Close editor"
-          onClick={onClose}
+          onClick={close}
         >
           <X size={20} />
         </button>
@@ -634,7 +640,7 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
             ...d,
             events: d.events.map((p) => (p.id === e.id ? e : p)),
           }));
-          onClose();
+          close();
         }}
       >
         <div className="form-row">
@@ -811,7 +817,7 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
                 ...d,
                 events: d.events.filter((p) => p.id !== e.id),
               }));
-              onClose();
+              close();
             }}
           >
             <Trash2 size={16} />

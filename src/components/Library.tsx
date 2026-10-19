@@ -1,3 +1,4 @@
+import { useDialogMotion } from "../motion";
 import { Setup } from "./Setup";
 import { deleteGames, deleteRoster, rosterTeams } from "../library-actions";
 import { RosterImport } from "./RosterImport";
@@ -294,6 +295,8 @@ function RosterEditorDialog({
   onSaved: (message: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeAnimated = useDialogMotion(dialog);
+  const close = () => closeAnimated(onClose);
   const [saving, setSaving] = useState(false);
   const editorHandle = useRef<{
     isDirty: () => boolean;
@@ -303,7 +306,7 @@ function RosterEditorDialog({
   function requestClose() {
     if (saving) return;
     if (editorHandle.current?.isDirty()) setConfirming(true);
-    else onClose();
+    else close();
   }
   useEffect(() => {
     const node = dialog.current;
@@ -343,13 +346,13 @@ function RosterEditorDialog({
         editorOnly
         onGame={() => {}}
         onRosters={() => {}}
-        onSaved={onSaved}
+        onSaved={(message) => closeAnimated(() => onSaved(message))}
         onSavingChange={setSaving}
         editorHandle={editorHandle}
       />
       {confirming && (
         <UnsavedRosterPrompt
-          onExit={onClose}
+          onExit={close}
           onSave={() => {
             setConfirming(false);
             void editorHandle.current?.save();
@@ -370,6 +373,7 @@ function UnsavedRosterPrompt({
   onDismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeAnimated = useDialogMotion(dialog);
   useEffect(() => {
     const node = dialog.current;
     const focus =
@@ -391,15 +395,21 @@ function UnsavedRosterPrompt({
       onCancel={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        onDismiss();
+        closeAnimated(onDismiss);
       }}
     >
       <h2 id="unsaved-roster-title">Unsaved Changes Were Made</h2>
       <div className="unsaved-roster-actions">
-        <button className="primary unsaved-roster-save" onClick={onSave}>
+        <button
+          className="primary unsaved-roster-save"
+          onClick={() => closeAnimated(onSave)}
+        >
           Save
         </button>
-        <button className="secondary unsaved-roster-exit" onClick={onExit}>
+        <button
+          className="secondary unsaved-roster-exit"
+          onClick={() => closeAnimated(onExit)}
+        >
           Exit
         </button>
       </div>

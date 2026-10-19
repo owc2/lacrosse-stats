@@ -2664,3 +2664,140 @@ td small {
   background: #000;
   color: #fff;
 }
+/* Only the content moves; navigation and account controls remain steady. */
+main[data-page] {
+  view-transition-name: lacrosse-page;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(lacrosse-page) {
+  animation-duration: 180ms;
+}
+::view-transition-old(lacrosse-page) {
+  animation: page-slide-out 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(lacrosse-page) {
+  animation: page-slide-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  mix-blend-mode: normal;
+}
+html[data-nav-direction="back"]::view-transition-old(lacrosse-page) {
+  animation-name: page-slide-out-back;
+}
+html[data-nav-direction="back"]::view-transition-new(lacrosse-page) {
+  animation-name: page-slide-in-back;
+}
+::view-transition {
+  pointer-events: none;
+}
+@keyframes page-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes page-slide-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes page-slide-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes page-slide-out-back {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+.modal[open] {
+  animation: modal-pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.modal[open]::backdrop {
+  animation: modal-backdrop-in 180ms ease-out both;
+}
+.modal[data-closing] {
+  animation: none;
+  pointer-events: none;
+}
+.modal[data-closing]::backdrop {
+  animation: modal-backdrop-out 130ms ease-in both;
+}
+@keyframes modal-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes modal-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .modal[open],
+  .modal[open]::backdrop,
+  .modal[data-closing]::backdrop {
+    animation: none !important;
+  }
+}
+.account-menu {
+  opacity: 0;
+  transform: translateY(-5px) scale(0.97);
+  transform-origin: top right;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 120ms ease,
+    transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s linear 120ms;
+}
+.account-menu[data-open="true"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}

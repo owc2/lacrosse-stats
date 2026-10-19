@@ -1,3 +1,4 @@
+import { useDialogMotion } from "../motion";
 import { useEffect, useRef, useState } from "react";
 import { UserCircle, X, Check, LockKeyhole } from "lucide-react";
 import { billing, openAccount, refreshAccount, useAccount } from "../account";
@@ -55,9 +56,12 @@ export function AccountButton({
           <UserCircle size={18} />
           <span>{account.user ? "Account" : "Sign in"}</span>
         </button>
-        {menu && account.user && (
+        {account.user && (
           <div
             className="account-menu"
+            data-open={menu}
+            aria-hidden={!menu}
+            inert={!menu}
             id="account-navigation"
             aria-label="Account navigation"
           >
@@ -129,6 +133,8 @@ function AccountModal({
 }) {
   const account = useAccount(),
     dialog = useRef<HTMLDialogElement>(null);
+  const closeAnimated = useDialogMotion(dialog);
+  const close = () => closeAnimated(onClose);
   const [register, setRegister] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -156,7 +162,7 @@ function AccountModal({
       if (!r.ok) throw Error(result.error);
       await refreshAccount();
       await sync();
-      onClose();
+      close();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to sign in");
     } finally {
@@ -177,9 +183,12 @@ function AccountModal({
       ref={dialog}
       className="modal account-modal"
       aria-labelledby="account-title"
-      onCancel={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => {
-        if (e.target === dialog.current) onClose();
+        if (e.target === dialog.current) close();
       }}
     >
       <div className="section-title">
@@ -189,7 +198,7 @@ function AccountModal({
         <button
           className="icon-button"
           aria-label="Close account"
-          onClick={onClose}
+          onClick={close}
         >
           <X size={20} />
         </button>
@@ -349,7 +358,7 @@ function AccountModal({
                 return;
               }
               await refreshAccount();
-              onClose();
+              close();
             }}
           >
             Sign out
