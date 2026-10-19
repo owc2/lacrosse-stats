@@ -17,6 +17,8 @@ await page.getByRole("button", { name: "Create team", exact: true }).click();
 await page.getByLabel("Jersey", { exact: true }).fill("1");
 await page.getByLabel("Name", { exact: true }).fill("Test Player");
 await page.getByRole("button", { name: "Add player", exact: true }).click();
+await page.getByRole("button", { name: "Save roster", exact: true }).click();
+await page.getByRole("button", { name: "Edit team", exact: true }).waitFor();
 await page.getByLabel("Practice name", { exact: true }).fill("Shooting reps");
 await page.getByRole("button", { name: "Start tracking", exact: true }).click();
 await page.getByRole("heading", { name: "Practice timeline" }).waitFor();

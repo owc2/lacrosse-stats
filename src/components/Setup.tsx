@@ -1,7 +1,8 @@
+import { dataSchema } from "../../server/validation";
 import { useEffect, useState } from "react";
 import { Backup } from "./Backup";
 import { Plus, ArrowRight, Users, CalendarDays, Trash2 } from "lucide-react";
-import { store, useData } from "../store";
+import { store, useData, sync } from "../store";
 import { rosterTeams } from "../library-actions";
 import { useAccount, openAccount } from "../account";
 import {
@@ -37,6 +38,52 @@ export function Setup({
   const [message, setMessage] = useState("");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [draftPlayers, setDraftPlayers] = useState<Player[]>([]);
+  const [saving, setSaving] = useState(false);
+  function editTeam() {
+    setDraftName(data.teams.find((t) => t.id === teamId)?.name ?? "");
+    setDraftPlayers(roster.map((p) => ({ ...p })));
+    setEditing(true);
+    setMessage("");
+  }
+  async function saveRoster() {
+    setSaving(true);
+    setMessage("");
+    try {
+      const name = draftName.trim();
+      if (!name) throw Error("Enter a team name.");
+      if (!draftPlayers.length)
+        throw Error("Add at least one player before saving.");
+      store.update((d) => {
+        if (!d.teams.some((t) => t.id === teamId))
+          throw Error("This team is no longer available.");
+        return dataSchema.parse({
+          ...d,
+          teams: d.teams.map((t) => (t.id === teamId ? { ...t, name } : t)),
+          players: [
+            ...d.players.filter((p) => p.team_id !== teamId || p.opponent),
+            ...draftPlayers,
+          ],
+        });
+      });
+      await sync();
+      setEditing(false);
+      setMessage(
+        account.user
+          ? store.status() === "Saved to your account"
+            ? "Roster saved to your account."
+            : "Roster saved on this device. Account sync will retry when connected."
+          : "Roster saved for this temporary session. Sign in to save it to your account.",
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not save roster",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
   const creatingTeam = creating || !teamId;
   const roster = data.players.filter(
     (p) => p.team_id === teamId && !p.opponent,
@@ -57,14 +104,16 @@ export function Setup({
     }));
     setTeamId(id);
     setCreating(false);
+    setDraftName(name);
+    setDraftPlayers([]);
     setEditing(true);
-    setMessage(`${name} created.`);
+    setMessage(`${name} created. Add players, then save the roster.`);
     form.reset();
   }
   function player(form: HTMLFormElement) {
     const f = new FormData(form),
       number = String(f.get("number")).trim();
-    if (roster.some((p) => p.number === number)) {
+    if (draftPlayers.some((p) => p.number === number)) {
       setMessage("That jersey number is already on this team.");
       return;
     }
@@ -72,22 +121,19 @@ export function Setup({
       setMessage("Enter a player name.");
       return;
     }
-    store.update((d) => ({
-      ...d,
-      players: [
-        ...d.players,
-        {
-          id: uid(),
-          team_id: teamId,
-          name: String(f.get("name")).trim(),
-          number,
-          position: String(f.get("position")) as Player["position"],
-          opponent: false,
-        },
-      ],
-    }));
+    setDraftPlayers((players) => [
+      ...players,
+      {
+        id: uid(),
+        team_id: teamId,
+        name: String(f.get("name")).trim(),
+        number,
+        position: String(f.get("position")) as Player["position"],
+        opponent: false,
+      },
+    ]);
     form.reset();
-    setMessage("Player added.");
+    setMessage("Player added to draft. Save roster to keep your changes.");
   }
   function game(form: HTMLFormElement) {
     const f = new FormData(form),
@@ -173,6 +219,7 @@ export function Setup({
                 aria-label={
                   account.user ? "Account roster" : "Temporary roster"
                 }
+                disabled={saving}
                 value={creatingTeam ? "__new__" : teamId}
                 onChange={(e) => {
                   const isNew = e.target.value === "__new__";
@@ -210,9 +257,10 @@ export function Setup({
                 className="secondary"
                 aria-expanded={editing}
                 aria-controls="team-editor"
-                onClick={() => setEditing(!editing)}
+                disabled={saving}
+                onClick={() => (editing ? void saveRoster() : editTeam())}
               >
-                {editing ? "Done editing" : "Edit team"}
+                {saving ? "Saving…" : editing ? "Save roster" : "Edit team"}
               </button>
             )}
             {creatingTeam && (
@@ -270,30 +318,9 @@ export function Setup({
           {!creatingTeam && teamId && editing && (
             <div id="team-editor">
               <h3>Edit team</h3>
-              <form
-                key={teamId}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const name = String(
-                    new FormData(e.currentTarget).get("team_name"),
-                  ).trim();
-                  if (!name) return;
-                  try {
-                    store.update((d) => ({
-                      ...d,
-                      teams: d.teams.map((t) =>
-                        t.id === teamId ? { ...t, name } : t,
-                      ),
-                    }));
-                    setMessage("Team name saved.");
-                  } catch (error) {
-                    setMessage(
-                      error instanceof Error
-                        ? error.message
-                        : "Could not save team",
-                    );
-                  }
-                }}
+              <fieldset
+                disabled={saving}
+                style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
               >
                 <label>
                   Team name
@@ -301,91 +328,90 @@ export function Setup({
                     name="team_name"
                     maxLength={120}
                     required
-                    defaultValue={data.teams.find((t) => t.id === teamId)?.name}
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
                   />
                 </label>
-                <button className="secondary">Save team name</button>
-              </form>
-              <hr />
-              <h3>Add a player</h3>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  try {
-                    player(e.currentTarget);
-                  } catch (error) {
-                    setMessage(
-                      error instanceof Error
-                        ? error.message
-                        : "Could not save player",
-                    );
-                  }
-                }}
-              >
-                <div className="form-row">
-                  <label className="short">
-                    Jersey
-                    <input
-                      name="number"
-                      inputMode="numeric"
-                      pattern="[0-9]{1,3}"
-                      required
-                      placeholder="11"
-                      maxLength={3}
-                    />
-                  </label>
-                  <label>
-                    Name
-                    <input
-                      name="name"
-                      placeholder="Player name"
-                      required
-                      maxLength={120}
-                    />
-                  </label>
-                </div>
-                <label>
-                  Position
-                  <select name="position" aria-label="Position">
-                    {playerPositions.map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
-                </label>
-                <button className="secondary">
-                  <Plus size={17} />
-                  Add player
-                </button>
-              </form>
-              <div className="roster-list">
-                {roster.map((p) => (
-                  <div key={p.id}>
-                    <span className="jersey small">{p.number}</span>
-                    <span>
-                      <strong>{p.name}</strong>
-                      <small>{p.position}</small>
-                    </span>
-                    <button
-                      className="icon-button"
-                      aria-label={`Remove ${p.name}`}
-                      disabled={data.events.some(
-                        (e) =>
-                          e.player_id === p.id ||
-                          e.goalie_id === p.id ||
-                          e.opponent_player_id === p.id,
-                      )}
-                      onClick={() =>
-                        store.update((d) => ({
-                          ...d,
-                          players: d.players.filter((x) => x.id !== p.id),
-                        }))
-                      }
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                <hr />
+                <h3>Add a player</h3>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    try {
+                      player(e.currentTarget);
+                    } catch (error) {
+                      setMessage(
+                        error instanceof Error
+                          ? error.message
+                          : "Could not save player",
+                      );
+                    }
+                  }}
+                >
+                  <div className="form-row">
+                    <label className="short">
+                      Jersey
+                      <input
+                        name="number"
+                        inputMode="numeric"
+                        pattern="[0-9]{1,3}"
+                        required
+                        placeholder="11"
+                        maxLength={3}
+                      />
+                    </label>
+                    <label>
+                      Name
+                      <input
+                        name="name"
+                        placeholder="Player name"
+                        required
+                        maxLength={120}
+                      />
+                    </label>
                   </div>
-                ))}
-              </div>
+                  <label>
+                    Position
+                    <select name="position" aria-label="Position">
+                      {playerPositions.map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button className="secondary">
+                    <Plus size={17} />
+                    Add player
+                  </button>
+                </form>
+                <div className="roster-list">
+                  {draftPlayers.map((p) => (
+                    <div key={p.id}>
+                      <span className="jersey small">{p.number}</span>
+                      <span>
+                        <strong>{p.name}</strong>
+                        <small>{p.position}</small>
+                      </span>
+                      <button
+                        className="icon-button"
+                        aria-label={`Remove ${p.name}`}
+                        disabled={data.events.some(
+                          (e) =>
+                            e.player_id === p.id ||
+                            e.goalie_id === p.id ||
+                            e.opponent_player_id === p.id,
+                        )}
+                        onClick={() =>
+                          setDraftPlayers((players) =>
+                            players.filter((x) => x.id !== p.id),
+                          )
+                        }
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
             </div>
           )}
         </section>
@@ -452,11 +478,16 @@ export function Setup({
             )}
             <button
               className="primary"
-              disabled={creatingTeam || !teamId || !roster.length}
+              disabled={
+                creatingTeam || editing || saving || !teamId || !roster.length
+              }
             >
               Start tracking
               <ArrowRight size={18} />
             </button>
+            {editing && (
+              <p className="hint">Save your roster changes before starting.</p>
+            )}
             {!roster.length && (
               <p className="hint">
                 Add a team and at least one player to begin.

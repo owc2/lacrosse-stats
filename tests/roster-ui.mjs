@@ -118,20 +118,50 @@ try {
       .getByLabel("Team name", { exact: true })
       .inputValue();
     await page.getByLabel("Team name", { exact: true }).fill("Renamed roster");
-    await page
-      .getByRole("button", { name: "Save team name", exact: true })
-      .click();
-    assert.match(
-      await select.locator("option:checked").textContent(),
-      /Renamed roster/,
+    await page.getByLabel("Jersey", { exact: true }).fill("99");
+    await page.getByLabel("Name", { exact: true }).fill("Draft Player");
+    await page.getByRole("button", { name: "Add player", exact: true }).click();
+    const beforeSave = await (await owner.request.get(api + "sync")).json();
+    assert.equal(beforeSave.teams.find((t) => t.id === id).name, previousName);
+    assert.equal(
+      beforeSave.players.some((p) => p.name === "Draft Player"),
+      false,
     );
+    await page
+      .getByRole("button", { name: "Save roster", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Edit team", exact: true })
+      .waitFor();
+    const afterSave = await (await owner.request.get(api + "sync")).json();
+    assert.equal(
+      afterSave.teams.find((t) => t.id === id).name,
+      "Renamed roster",
+    );
+    assert.equal(
+      afterSave.players.some(
+        (p) => p.team_id === id && p.name === "Draft Player",
+      ),
+      true,
+    );
+    await page.getByRole("button", { name: "Edit team", exact: true }).click();
     await page.getByLabel("Team name", { exact: true }).fill(previousName);
     await page
-      .getByRole("button", { name: "Save team name", exact: true })
+      .getByRole("button", { name: "Remove Draft Player", exact: true })
       .click();
     await page
-      .getByRole("button", { name: "Done editing", exact: true })
+      .getByRole("button", { name: "Save roster", exact: true })
       .click();
+    await page
+      .getByRole("button", { name: "Edit team", exact: true })
+      .waitFor();
+    const afterRemoval = await (await owner.request.get(api + "sync")).json();
+    assert.equal(
+      afterRemoval.players.some(
+        (p) => p.team_id === id && p.name === "Draft Player",
+      ),
+      false,
+    );
     assert.equal(
       await page
         .getByRole("button", { name: "Add player", exact: true })
@@ -192,7 +222,7 @@ try {
     .getByRole("button", { name: "Add player", exact: true })
     .click();
   await guestPage
-    .getByRole("button", { name: "Done editing", exact: true })
+    .getByRole("button", { name: "Save roster", exact: true })
     .click();
   assert.equal(
     await guestPage.getByLabel("Team name", { exact: true }).count(),
@@ -205,7 +235,7 @@ try {
     true,
   );
   console.log(
-    "Account-only roster options, no built-in JHU, correct game/practice team IDs, account isolation new-team option, compact selection, explicit editing, renaming and guest creation passed.",
+    "Saved account roster changes, draft isolation before Save, additions/removals, rename persistence, game/practice setup and temporary guest save passed.",
   );
 } finally {
   for (const c of [owner, other])
