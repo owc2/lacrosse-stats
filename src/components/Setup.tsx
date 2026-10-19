@@ -1,5 +1,11 @@
 import { dataSchema } from "../../server/validation";
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  useImperativeHandle,
+  type Ref,
+} from "react";
 import { Backup } from "./Backup";
 import { Plus, ArrowRight, Users, CalendarDays, Trash2 } from "lucide-react";
 import { store, useData, sync } from "../store";
@@ -20,6 +26,7 @@ export function Setup({
   editorOnly = false,
   onSaved,
   onSavingChange,
+  editorHandle,
 }: {
   onGame: (id: string) => void;
   kind?: SessionKind;
@@ -28,6 +35,7 @@ export function Setup({
   editorOnly?: boolean;
   onSaved?: (message: string) => void;
   onSavingChange?: (saving: boolean) => void;
+  editorHandle?: Ref<{ isDirty: () => boolean; save: () => Promise<void> }>;
 }) {
   const practice = kind === "practice";
   const data = useData();
@@ -57,6 +65,25 @@ export function Setup({
       : [],
   );
   const [saving, setSaving] = useState(false);
+  const initialDraft = useRef({
+    name: draftName,
+    players: JSON.stringify(draftPlayers),
+  });
+  const playerForm = useRef<HTMLFormElement>(null);
+  useImperativeHandle(editorHandle, () => ({
+    isDirty: () => {
+      const fields = playerForm.current
+        ? new FormData(playerForm.current)
+        : null;
+      return (
+        draftName !== initialDraft.current.name ||
+        JSON.stringify(draftPlayers) !== initialDraft.current.players ||
+        !!String(fields?.get("name") ?? "").trim() ||
+        !!String(fields?.get("number") ?? "").trim()
+      );
+    },
+    save: saveRoster,
+  }));
   function editTeam() {
     setDraftName(data.teams.find((t) => t.id === teamId)?.name ?? "");
     setDraftPlayers(roster.map((p) => ({ ...p })));
@@ -70,7 +97,32 @@ export function Setup({
     try {
       const name = draftName.trim();
       if (!name) throw Error("Enter a team name.");
-      if (!draftPlayers.length)
+      let playersToSave = draftPlayers;
+      const pending = playerForm.current
+        ? new FormData(playerForm.current)
+        : null;
+      const pendingName = String(pending?.get("name") ?? "").trim(),
+        pendingNumber = String(pending?.get("number") ?? "").trim();
+      if (pendingName || pendingNumber) {
+        if (!pendingName || !/^\d{1,3}$/.test(pendingNumber))
+          throw Error(
+            "Enter a player name and a 1–3 digit jersey number, or clear the unfinished player.",
+          );
+        if (draftPlayers.some((p) => p.number === pendingNumber))
+          throw Error("That jersey number is already on this team.");
+        playersToSave = [
+          ...draftPlayers,
+          {
+            id: uid(),
+            team_id: teamId,
+            name: pendingName,
+            number: pendingNumber,
+            position: String(pending?.get("position")) as Player["position"],
+            opponent: false,
+          },
+        ];
+      }
+      if (!playersToSave.length)
         throw Error("Add at least one player before saving.");
       store.update((d) => {
         if (!d.teams.some((t) => t.id === teamId))
@@ -80,7 +132,7 @@ export function Setup({
           teams: d.teams.map((t) => (t.id === teamId ? { ...t, name } : t)),
           players: [
             ...d.players.filter((p) => p.team_id !== teamId || p.opponent),
-            ...draftPlayers,
+            ...playersToSave,
           ],
         });
       });
@@ -231,6 +283,7 @@ export function Setup({
         <hr />
         <h3>Add a player</h3>
         <form
+          ref={playerForm}
           onSubmit={(e) => {
             e.preventDefault();
             try {

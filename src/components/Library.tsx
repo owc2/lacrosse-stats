@@ -295,6 +295,16 @@ function RosterEditorDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [saving, setSaving] = useState(false);
+  const editorHandle = useRef<{
+    isDirty: () => boolean;
+    save: () => Promise<void>;
+  }>(null);
+  const [confirming, setConfirming] = useState(false);
+  function requestClose() {
+    if (saving) return;
+    if (editorHandle.current?.isDirty()) setConfirming(true);
+    else onClose();
+  }
   useEffect(() => {
     const node = dialog.current;
     const previousFocus =
@@ -314,7 +324,7 @@ function RosterEditorDialog({
       aria-labelledby="roster-editor-title"
       onCancel={(e) => {
         e.preventDefault();
-        if (!saving) onClose();
+        requestClose();
       }}
     >
       <div className="section-title">
@@ -323,7 +333,7 @@ function RosterEditorDialog({
           className="icon-button"
           aria-label="Close roster editor"
           disabled={saving}
-          onClick={onClose}
+          onClick={requestClose}
         >
           <X size={20} />
         </button>
@@ -335,7 +345,64 @@ function RosterEditorDialog({
         onRosters={() => {}}
         onSaved={onSaved}
         onSavingChange={setSaving}
+        editorHandle={editorHandle}
       />
+      {confirming && (
+        <UnsavedRosterPrompt
+          onExit={onClose}
+          onSave={() => {
+            setConfirming(false);
+            void editorHandle.current?.save();
+          }}
+          onDismiss={() => setConfirming(false)}
+        />
+      )}
+    </dialog>
+  );
+}
+function UnsavedRosterPrompt({
+  onSave,
+  onExit,
+  onDismiss,
+}: {
+  onSave: () => void;
+  onExit: () => void;
+  onDismiss: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    const focus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    node?.showModal();
+    return () => {
+      node?.close();
+      if (focus?.isConnected) focus.focus();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="modal unsaved-roster-prompt"
+      role="alertdialog"
+      aria-labelledby="unsaved-roster-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onDismiss();
+      }}
+    >
+      <h2 id="unsaved-roster-title">Unsaved Changes Were Made</h2>
+      <div className="unsaved-roster-actions">
+        <button className="primary unsaved-roster-save" onClick={onSave}>
+          Save
+        </button>
+        <button className="secondary unsaved-roster-exit" onClick={onExit}>
+          Exit
+        </button>
+      </div>
     </dialog>
   );
 }
