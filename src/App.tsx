@@ -23,56 +23,38 @@ import { SessionView } from "./components/SessionView";
 import { sessionKind } from "./model";
 import { Dashboard } from "./components/Dashboard";
 import { Dictionary } from "./components/Dictionary";
-type View =
-  | "my-games"
-  | "my-teams"
-  | "subscriptions"
-  | "analysis"
-  | "new"
-  | "home"
-  | "setup"
-  | "tracker"
-  | "games"
-  | "practice"
-  | "practice-setup"
-  | "practice-insights"
-  | "dashboard"
-  | "dictionary";
+import { parseRoute, routeHash, type View, type Route } from "./navigation";
 export default function App() {
   const account = useAccount();
-  const [analysisId, setAnalysisId] = useState(
-    location.hash.split(":")[1] ?? "",
-  );
-  const [teamToOpen, setTeamToOpen] = useState("");
+  const [route, setRoute] = useState(() => parseRoute(location.hash));
+  const { view } = route;
+  const analysisId = view === "analysis" ? route.id : "";
+  const teamToOpen =
+    view === "setup" || view === "practice-setup" ? route.id : "";
   const [importError, setImportError] = useState("");
   const data = useData(),
     status = useStatus();
-  const [view, setView] = useState<View>(
-    () =>
-      ([
-        "my-games",
-        "my-teams",
-        "subscriptions",
-        "analysis",
-        "new",
-        "setup",
-        "tracker",
-        "games",
-        "practice",
-        "practice-setup",
-        "practice-insights",
-        "dashboard",
-        "dictionary",
-      ].includes(location.hash.slice(1).split(":")[0])
-        ? location.hash.slice(1).split(":")[0]
-        : "home") as View,
-  );
-  const [game, setGame] = useState(
-    data.games.filter((g) => sessionKind(g) === "game").at(-1)?.id ?? "",
-  );
-  const [practice, setPractice] = useState(
-    data.games.filter((g) => sessionKind(g) === "practice").at(-1)?.id ?? "",
-  );
+  const game =
+    (view === "games" || view === "tracker") && route.id
+      ? route.id
+      : (data.games.filter((g) => sessionKind(g) === "game").at(-1)?.id ?? "");
+  const practice =
+    view === "practice" && route.id
+      ? route.id
+      : (data.games.filter((g) => sessionKind(g) === "practice").at(-1)?.id ??
+        "");
+  useEffect(() => {
+    const restore = () => {
+      setRoute(parseRoute(location.hash));
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    window.addEventListener("popstate", restore);
+    window.addEventListener("hashchange", restore);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("hashchange", restore);
+    };
+  }, []);
   const [isDemo, setIsDemo] = useState(
     sessionStorage.getItem("lacrosse-demo") === "yes",
   );
@@ -82,25 +64,26 @@ export default function App() {
       sessionStorage.removeItem("lacrosse-demo");
     }
   }, [account.user?.id]);
-  function go(v: View) {
+  function go(v: View, id = "") {
     if ((v === "setup" || v === "practice-setup") && isDemo && !account.user) {
       store.update(() => ({ teams: [], players: [], games: [], events: [] }));
       setIsDemo(false);
       sessionStorage.removeItem("lacrosse-demo");
-      setGame("");
     }
-    setView(v);
-    history.replaceState(
-      null,
-      "",
-      `${location.pathname}#${v === "home" ? "" : v}`,
-    );
+    const next: Route = { view: v, id };
+    const hash = routeHash(next);
+    // Each distinct screen/detail gets its own entry. Repeated taps stay on one entry.
+    if (location.hash !== hash)
+      history.pushState(
+        null,
+        "",
+        `${location.pathname}${location.search}${hash}`,
+      );
+    setRoute(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function analyze(id: string) {
-    setAnalysisId(id);
-    go("analysis");
-    history.replaceState(null, "", `${location.pathname}#analysis:${id}`);
+    go("analysis", id);
   }
   function track(id: string) {
     const g = data.games.find((g) => g.id === id);
@@ -108,12 +91,10 @@ export default function App() {
     else start(id);
   }
   function start(id: string) {
-    setGame(id);
-    go("games");
+    go("games", id);
   }
   function startPractice(id: string) {
-    setPractice(id);
-    go("practice");
+    go("practice", id);
   }
   function demo() {
     if (data.games.some((g) => sessionKind(g) === "game")) {
@@ -407,7 +388,6 @@ export default function App() {
                     }));
                     setIsDemo(false);
                     sessionStorage.removeItem("lacrosse-demo");
-                    setGame("");
                     go("setup");
                   }}
                 >
@@ -492,6 +472,7 @@ export default function App() {
             {view === "practice-setup" && (
               <Setup
                 kind="practice"
+                initialTeamId={teamToOpen}
                 onGame={startPractice}
                 onRosters={() => go("my-teams")}
               />
@@ -520,8 +501,7 @@ export default function App() {
             {account.user && view === "my-teams" && (
               <MyTeams
                 onOpen={(id) => {
-                  setTeamToOpen(id);
-                  go("setup");
+                  go("setup", id);
                 }}
               />
             )}
