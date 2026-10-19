@@ -346,7 +346,7 @@ export function Setup({
                 </div>
                 <label>
                   Position
-                  <select name="position">
+                  <select name="position" aria-label="Position">
                     {playerPositions.map((p) => (
                       <option key={p}>{p}</option>
                     ))}
