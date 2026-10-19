@@ -79,6 +79,7 @@ try {
     .getByRole("button", { name: "Analyze First recording", exact: true })
     .click();
   await page.waitForURL("**/#analysis:" + first);
+  await page.getByRole("heading", { name: "Recording analyst", exact: true }).waitFor();
   await page.getByRole("button", { name: "Open tracker", exact: true }).click();
   await page.waitForURL("**/#games:" + first);
   await page
@@ -92,6 +93,7 @@ try {
     .getByRole("button", { name: "Analyze Second practice", exact: true })
     .click();
   await page.waitForURL("**/#analysis:" + second);
+  await page.getByRole("heading", { name: "Recording analyst", exact: true }).waitFor();
   await page.getByRole("button", { name: "Open tracker", exact: true }).click();
   await page.waitForURL("**/#practice:" + second);
   await page
