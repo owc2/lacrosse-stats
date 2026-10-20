@@ -100,7 +100,10 @@ export default function App() {
     if (location.hash !== hash) {
       historyIndex.current += 1;
       history.pushState(
-        { lacrosseIndex: historyIndex.current },
+        {
+          lacrosseIndex: historyIndex.current,
+          lacrossePrevious: routeHash(routeRef.current),
+        },
         "",
         `${location.pathname}${location.search}${hash}`,
       );
@@ -126,6 +129,20 @@ export default function App() {
         ? "back"
         : "forward",
     );
+  }
+  function returnToGames() {
+    // Reuse the existing entry so the browser's Forward button can reopen
+    // the recording, rather than appending a second library entry.
+    if (history.state?.lacrossePrevious === "#my-games") {
+      history.back();
+    } else {
+      history.replaceState(
+        { ...history.state, lacrossePrevious: undefined },
+        "",
+        `${location.pathname}${location.search}#my-games`,
+      );
+      transitionTo({ view: "my-games", id: "" }, "back");
+    }
   }
   function analyze(id: string) {
     go("analysis", id);
@@ -552,7 +569,7 @@ export default function App() {
               <GameAnalysis
                 key={analysisId}
                 gameId={analysisId}
-                onBack={() => go("my-games")}
+                onBack={returnToGames}
                 onTrack={() => track(analysisId)}
               />
             )}

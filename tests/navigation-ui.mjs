@@ -79,7 +79,20 @@ try {
     .getByRole("button", { name: "Analyze First recording", exact: true })
     .click();
   await page.waitForURL("**/#analysis:" + first);
-  await page.getByRole("heading", { name: "Recording analyst", exact: true }).waitFor();
+  await page
+    .getByRole("heading", { name: "Recording analyst", exact: true })
+    .waitFor();
+  // The in-app return button must preserve the browser's forward stack too.
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "My games", exact: true })
+    .click();
+  await page.getByRole("heading", { name: "My games", exact: true }).waitFor();
+  await page.goForward();
+  await page.waitForURL("**/#analysis:" + first);
+  await page
+    .getByRole("heading", { name: "Recording analyst", exact: true })
+    .waitFor();
   await page.getByRole("button", { name: "Open tracker", exact: true }).click();
   await page.waitForURL("**/#games:" + first);
   await page
@@ -93,7 +106,9 @@ try {
     .getByRole("button", { name: "Analyze Second practice", exact: true })
     .click();
   await page.waitForURL("**/#analysis:" + second);
-  await page.getByRole("heading", { name: "Recording analyst", exact: true }).waitFor();
+  await page
+    .getByRole("heading", { name: "Recording analyst", exact: true })
+    .waitFor();
   await page.getByRole("button", { name: "Open tracker", exact: true }).click();
   await page.waitForURL("**/#practice:" + second);
   await page
