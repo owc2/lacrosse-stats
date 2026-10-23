@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "node scripts/build-meta.mjs && tsc -b && vite build",
+    "build": "node scripts/build-meta.mjs && tsc -b && vite build && node scripts/prepare-pages.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "deploy:pages": "npm run build && wrangler pages deploy dist --project-name lacrosse-stats --branch main",
@@ -22,7 +22,8 @@
     "types": "wrangler types server/env.d.ts --include-runtime false && wrangler types router/env.d.ts --config wrangler.router.jsonc --env-interface RouterEnv --include-runtime false",
     "test:accounts": "node tests/account-library.mjs",
     "test:account-ui": "node tests/account-ui.mjs",
-    "pretest": "node scripts/build-meta.mjs"
+    "pretest": "node scripts/build-meta.mjs",
+    "test:pages": "node tests/pages.mjs"
   },
   "dependencies": {
     "jose": "6.2.12",

@@ -37,3 +37,11 @@ Black/white responsive light/dark UI, teams/rosters/games, touch/keyboard event 
 TypeScript/Vite production build, unit aggregation/validation/export-scope tests, Pages Functions compilation, routing Worker dry-run, and local Pages/D1 paywall tests. Paywall coverage includes login requirements, concurrent first-game grants, repeat CSV/XLSX, logout/login persistence, disabled billing, and subscription revocation.
 
 See README.md and ACCOUNT_SETUP.md for setup, account/provider/billing details, and operational limits.
+
+## Information pages and route checks
+
+Privacy, terms, cookies/storage, cancellations/refunds, help, about, and contact are standalone HTML documents in `public/lacrosse/<page>/index.html`. Their canonical URLs stay under `/lacrosse/<page>/`; old `.html` links redirect there. Shared styles live in `public/lacrosse/pages.css`. Unknown paths use the custom 404 page rather than silently displaying the app.
+
+The build copies the compiled app shell to `dist/lacrosse/index.html` through `scripts/prepare-pages.mjs`. Preserve that build step: the app uses hash navigation and its public base is `/lacrosse/`. Asset and API routing are unchanged. Service-worker fallback serves the cached app only at its home URL, so an uncached policy is not replaced with the homepage when offline.
+
+After `npm run build`, run `npx wrangler pages dev dist --port 8787`, then `npm run test:pages` in another terminal. This checks each document, internal navigation, old links, CSS content type, and the 404 response. Set `TEST_BASE` to the published origin for the same read-only checks after deployment.

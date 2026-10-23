@@ -7,7 +7,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.goto("http://localhost:5173/lacrosse/");
 await page
-  .getByRole("heading", { name: "Lacrosse Stats. Effortless." })
+  .getByRole("heading", { name: /Lacrosse,\s*play by play\./ })
   .waitFor();
 await page.screenshot({
   path: "test-results/landing-desktop.png",
