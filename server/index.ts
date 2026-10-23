@@ -1,3 +1,4 @@
+import { secureResponse } from "./security";
 import { rosterImportRoute } from "./roster-import";
 import { analysisRoute } from "./analysis";
 import { BUILD_SHA } from "./build-meta";
@@ -38,7 +39,7 @@ async function limitedJSON(request: Request) {
   }
   return JSON.parse(new TextDecoder().decode(all));
 }
-export default {
+const api = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/lacrosse/api/"))
@@ -49,8 +50,8 @@ export default {
         !["GET", "HEAD"].includes(request.method) &&
         url.pathname !== "/lacrosse/api/billing/webhook" &&
         url.pathname !== "/lacrosse/api/auth/apple/callback" &&
-        origin &&
-        origin !== url.origin
+        ((origin && origin !== url.origin) ||
+          request.headers.get("Sec-Fetch-Site") === "cross-site")
       )
         return respond({ error: "Origin not allowed" }, 403);
       if (url.pathname === "/lacrosse/api/roster-import")
@@ -229,5 +230,11 @@ export default {
         503,
       );
     }
+  },
+} satisfies ExportedHandler<Env>;
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    return secureResponse(await api.fetch(request, env));
   },
 } satisfies ExportedHandler<Env>;

@@ -2801,3 +2801,22 @@ html[data-nav-direction="back"]::view-transition-new(lacrosse-page) {
   pointer-events: auto;
   transition-delay: 0s;
 }
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+}
+.legal-links a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer {
+  flex-wrap: wrap;
+}
+.hint a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

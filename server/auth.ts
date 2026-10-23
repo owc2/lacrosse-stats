@@ -90,9 +90,13 @@ export function equal(a: string, b: string) {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-export async function limitedAuth(request: Request, env: Env) {
+export async function limitedAuth(
+  request: Request,
+  env: Env,
+  identity?: string,
+) {
   const bucket = await hash(
-    `${request.headers.get("CF-Connecting-IP") ?? "local"}:${Math.floor(now() / 900)}`,
+    `${identity ? "account:" + identity : "ip:" + (request.headers.get("CF-Connecting-IP") ?? "local")}:${Math.floor(now() / 900)}`,
   );
   const r = await env.DB.prepare(
     "INSERT INTO auth_limits(bucket,attempts,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts",
@@ -167,6 +171,13 @@ export async function authRoute(request: Request, env: Env): Promise<Response> {
     } catch {
       return respond({ error: "Invalid request" }, 400);
     }
+    if (
+      !input ||
+      typeof input !== "object" ||
+      Array.isArray(input) ||
+      (input.website != null && input.website !== "")
+    )
+      return respond({ error: "Invalid request" }, 400);
     const email =
         typeof input.email === "string" ? input.email.trim().toLowerCase() : "",
       password = typeof input.password === "string" ? input.password : "";
@@ -182,6 +193,12 @@ export async function authRoute(request: Request, env: Env): Promise<Response> {
             "Enter a valid email and a password between 12 and 128 characters.",
         },
         400,
+      );
+    // Hash account identifiers in rate-limit buckets; distributed IPs share this limit.
+    if (await limitedAuth(request, env, email))
+      return respond(
+        { error: "Too many attempts. Try again in 15 minutes." },
+        429,
       );
     let user = await env.DB.prepare(
       "SELECT id,email,password_hash,password_salt FROM users WHERE email=?",

@@ -26,6 +26,9 @@ export async function protectedExport(
     return respond({ error: "Invalid export request" }, 400);
   }
   if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
     typeof input.gameId !== "string" ||
     !["xlsx", "csv"].includes(input.format) ||
     !["Players", "Events", "Games"].includes(input.sheet ?? "Players")
