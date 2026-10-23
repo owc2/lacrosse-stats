@@ -1,4 +1,11 @@
-/lacrosse/assets/* /assets/:splat 200
+/lacrosse /lacrosse/ 308
 /lacrosse/sw.js /sw.js 200
 /lacrosse/version.json /version.json 200
-/lacrosse/* /index.html 200
+/lacrosse/privacy.html /lacrosse/privacy/ 301
+/lacrosse/terms.html /lacrosse/terms/ 301
+/lacrosse/cookies.html /lacrosse/cookies/ 301
+/lacrosse/refunds.html /lacrosse/refunds/ 301
+/lacrosse/help.html /lacrosse/help/ 301
+/lacrosse/about.html /lacrosse/about/ 301
+/lacrosse/contact.html /lacrosse/contact/ 301
+/lacrosse/assets/* /assets/:splat 200

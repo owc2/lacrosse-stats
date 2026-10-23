@@ -4,20 +4,10 @@ import { MyGames, MyTeams } from "./components/Library";
 import { GameAnalysis } from "./components/GameAnalysis";
 import { AccountButton, Subscriptions } from "./components/Account";
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Target,
-  BarChart3,
-  Download,
-  Check,
-  Plus,
-  BookOpen,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowRight, Target, BarChart3, Plus } from "lucide-react";
 import { useData, useStatus, store } from "./store";
 import { demoData } from "./demo";
-import { Diagram } from "./components/Diagram";
+import { HomePreview } from "./components/HomePreview";
 import { Backup } from "./components/Backup";
 import { Setup } from "./components/Setup";
 import { SessionView } from "./components/SessionView";
@@ -194,6 +184,16 @@ export default function App() {
     );
   return (
     <>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <header className="nav">
         <div className="nav-inner">
           <button
@@ -201,9 +201,6 @@ export default function App() {
             onClick={() => go("home")}
             aria-label="Lacrosse Stats home"
           >
-            <span className="brand-icon">
-              <Target size={22} />
-            </span>
             <strong>
               lacrosse<span className="brand-light"> / stats</span>
             </strong>
@@ -234,12 +231,13 @@ export default function App() {
             aria-label="New session"
             onClick={() => go("new")}
           >
-            <span>New</span>
-            <Plus size={22} />
+            <span>New session</span>
           </button>
         </div>
       </header>
       <main
+        id="main-content"
+        tabIndex={-1}
         data-page={view}
         className={view === "home" ? "landing" : "app-main"}
       >
@@ -248,97 +246,38 @@ export default function App() {
             <section className="hero">
               <div className="hero-copy">
                 <span className="hero-badge">
-                  <span className="live-dot" /> BUILT FOR THE SIDELINE. AND THE
-                  SCREEN.
+                  GAME &amp; PRACTICE RECORDING
                 </span>
                 <h1>
-                  Lacrosse Stats.
+                  Lacrosse,
                   <br />
-                  <span>Effortless.</span>
+                  play by play.
                 </h1>
                 <p>
-                  Less time logging.
-                  <br />
-                  More time understanding the game.
+                  Log shots, dodges, and picks. Review field locations and
+                  player totals after the whistle, or tag plays while watching
+                  your game film.
                 </p>
                 <div className="hero-actions">
                   <button className="primary large" onClick={() => go("new")}>
-                    New <Plus size={22} />
+                    Start a recording
                   </button>
                   <button className="text-button" onClick={demo}>
                     {data.games.some((g) => sessionKind(g) === "game")
                       ? "Resume your game"
                       : "Explore a demo"}
-                    <ArrowUpRight size={17} />
                   </button>
                 </div>
-                <div className="hero-assurances">
-                  <span>
-                    <Check size={14} />
-                    Free to track
-                  </span>
-                  <span>
-                    <Check size={14} />
-                    Works offline
-                  </span>
-                </div>
+                <p className="hero-note">
+                  Tracking is free. Guest work stays in this tab.
+                  <br />
+                  Sign in to keep your recordings.
+                </p>
+                <a className="landing-guide" href="/lacrosse/help/">
+                  First time here? Read the getting started guide.
+                </a>
               </div>
-              <div className="hero-visual">
-                <div className="visual-caption">
-                  <span className="live-dot" /> THE GAME, IN FOCUS{" "}
-                  <span>01 / FIELD VIEW</span>
-                </div>
-                <div className="hero-field">
-                  <Diagram
-                    compact
-                    events={[
-                      {
-                        id: "a",
-                        field_x: 0.78,
-                        field_y: 0.44,
-                        result: "goal",
-                      },
-                      {
-                        id: "b",
-                        field_x: 0.71,
-                        field_y: 0.3,
-                        result: "save",
-                      },
-                      {
-                        id: "c",
-                        field_x: 0.81,
-                        field_y: 0.66,
-                        result: "goal",
-                      },
-                      {
-                        id: "d",
-                        field_x: 0.64,
-                        field_y: 0.51,
-                        result: "miss",
-                      },
-                    ]}
-                  />
-                  <div className="shot-annotation">
-                    <span className="annotation-dot" />
-                    SHOT LOGGED<small>Overhand · Goal</small>
-                  </div>
-                </div>
-                <div className="floating-stat">
-                  <span className="stat-icon">
-                    <TrendingIcon />
-                  </span>
-                  <div>
-                    <small>EVERY DETAIL COUNTS</small>
-                    <strong>From play to insight.</strong>
-                  </div>
-                  <Check size={18} />
-                </div>
-                <div className="visual-bottom">
-                  <span>FIELD POSITION</span>
-                  <span>SHOT PLACEMENT</span>
-                  <span>PLAYER IMPACT</span>
-                </div>
-              </div>
+              <HomePreview />
             </section>
             {account.user && store.hasLegacy() && (
               <section className="recording-library">
@@ -402,39 +341,56 @@ export default function App() {
                 </div>
               </section>
             )}
-            <section className="feature-strip">
-              {[
-                [
-                  Target,
-                  "Capture the moment.",
-                  "Tap the field. Tag the play. Keep watching.",
-                ],
-                [
-                  BarChart3,
-                  "See the whole game.",
-                  "Player stats, shot maps, and patterns that matter.",
-                ],
-                [
-                  Download,
-                  "Take it with you.",
-                  "One game free. Unlimited downloads with Pro.",
-                ],
-              ].map(([Icon, title, desc]) => {
-                const I = Icon as typeof Target;
-                return (
-                  <div key={String(title)}>
-                    <I size={22} />
-                    <h2>{String(title)}</h2>
-                    <p>{String(desc)}</p>
+            <section
+              className="workflow-notes"
+              aria-labelledby="workflow-heading"
+            >
+              <div className="workflow-title">
+                <span className="eyebrow">FROM THE SIDELINE TO REVIEW</span>
+                <h2 id="workflow-heading">A record you can come back to.</h2>
+                <a href="/lacrosse/about/">About Lacrosse Stats</a>
+              </div>
+              <ol>
+                <li>
+                  <span className="workflow-number">01</span>
+                  <div>
+                    <h3>Set the roster.</h3>
+                    <p>
+                      Add players and jersey numbers, or review an imported
+                      roster. Use the same team for games and practices.
+                    </p>
                   </div>
-                );
-              })}
+                </li>
+                <li>
+                  <span className="workflow-number">02</span>
+                  <div>
+                    <h3>Tag the play.</h3>
+                    <p>
+                      Choose a player, mark the field, and record the result.
+                      Correct a tag in the timeline or undo the last event.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span className="workflow-number">03</span>
+                  <div>
+                    <h3>Review what happened.</h3>
+                    <p>
+                      Open Insights for shot maps and player totals. Export one
+                      selected game free with an account; Pro adds unlimited
+                      game and season exports.
+                    </p>
+                  </div>
+                </li>
+              </ol>
             </section>
             <section className="landing-bottom">
-              <span>Designed for coaches. Built for the game.</span>
+              <p>
+                Working from film? Selected videos play on your device and are
+                not uploaded.
+              </p>
               <button className="text-button" onClick={() => go("dictionary")}>
-                Our tagging playbook
-                <ChevronRight size={16} />
+                Read the tagging playbook
               </button>
             </section>
           </>
@@ -577,31 +533,29 @@ export default function App() {
         )}
       </main>
       <footer className="footer">
-        <nav aria-label="Legal" className="legal-links">
-          <a href="/lacrosse/privacy.html">Privacy</a>
-          <a href="/lacrosse/terms.html">Terms</a>
-          <a href="/lacrosse/cookies.html">Cookies &amp; storage</a>
-          <a href="/lacrosse/refunds.html">Cancellations &amp; refunds</a>
-          <a href="https://avenyx.xyz/#contact">Contact</a>
-        </nav>
-        <span>
-          AVENYX <span className="dot">/</span> LACROSSE STATS
-        </span>
-        <span className="save-status">
-          <span className="live-dot" />
-          {status}
-        </span>
-        <button
-          className="text-button mobile-playbook"
-          onClick={() => go("dictionary")}
-        >
-          <BookOpen size={15} />
-          Playbook
-        </button>
+        <div className="footer-top">
+          <span className="footer-wordmark">
+            lacrosse / stats <small>by Avenyx</small>
+          </span>
+          <span className="save-status" role="status">
+            {status}
+          </span>
+        </div>
+        <div className="footer-navigation">
+          <nav aria-label="Product information">
+            <a href="/lacrosse/about/">About</a>
+            <a href="/lacrosse/help/">Help &amp; getting started</a>
+            <button onClick={() => go("dictionary")}>Tagging playbook</button>
+            <a href="/lacrosse/contact/">Contact &amp; support</a>
+          </nav>
+          <nav aria-label="Legal" className="legal-links">
+            <a href="/lacrosse/privacy/">Privacy policy</a>
+            <a href="/lacrosse/terms/">Terms of use</a>
+            <a href="/lacrosse/cookies/">Cookies &amp; storage</a>
+            <a href="/lacrosse/refunds/">Cancellations &amp; refunds</a>
+          </nav>
+        </div>
       </footer>
     </>
   );
-}
-function TrendingIcon() {
-  return <BarChart3 size={21} />;
 }

@@ -215,9 +215,14 @@ function AccountModal({
           </p>
           <p className="hint">
             By continuing, you agree to the{" "}
-            <a href="/lacrosse/terms.html">Terms</a>. Read the{" "}
-            <a href="/lacrosse/privacy.html">Privacy notice</a>, including
-            browser storage and optional AI processing.
+            <a href="/lacrosse/terms/" target="_blank" rel="noopener">
+              Terms of use (new tab)
+            </a>
+            . Read the{" "}
+            <a href="/lacrosse/privacy/" target="_blank" rel="noopener">
+              Privacy policy (new tab)
+            </a>
+            , including browser storage and optional AI processing.
           </p>
           <div className="social-signin">
             <button
@@ -356,8 +361,11 @@ function AccountModal({
               </button>
               <p className="hint">
                 Renews monthly until canceled in the billing portal. Review{" "}
-                <a href="/lacrosse/terms.html">Terms</a> and{" "}
-                <a href="/lacrosse/refunds.html">
+                <a href="/lacrosse/terms/" target="_blank" rel="noopener">
+                  Terms of use (new tab)
+                </a>{" "}
+                and{" "}
+                <a href="/lacrosse/refunds/" target="_blank" rel="noopener">
                   cancellation and refund information
                 </a>{" "}
                 before checkout.
@@ -451,6 +459,21 @@ export function Subscriptions() {
             Subscriptions are coming soon. No payment is collected yet.
           </p>
         )}
+        <p className="hint">
+          Renews monthly until canceled through the billing portal. Review the{" "}
+          <a href="/lacrosse/terms/" target="_blank" rel="noopener">
+            Terms of use (new tab)
+          </a>
+          ,{" "}
+          <a href="/lacrosse/privacy/" target="_blank" rel="noopener">
+            Privacy policy (new tab)
+          </a>
+          , and{" "}
+          <a href="/lacrosse/refunds/" target="_blank" rel="noopener">
+            cancellation and refund information (new tab)
+          </a>{" "}
+          before checkout.
+        </p>
         <p role="alert">{error}</p>
         <button className="text-button" onClick={() => openAccount()}>
           Account settings & sign out
