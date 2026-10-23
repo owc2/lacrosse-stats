@@ -155,6 +155,7 @@ function AccountModal({
           body: JSON.stringify({
             email: f.get("email"),
             password: f.get("password"),
+            website: f.get("website"),
           }),
         },
       );
@@ -212,6 +213,12 @@ function AccountModal({
           <p>
             Save recordings to your account and pick them up on another device.
           </p>
+          <p className="hint">
+            By continuing, you agree to the{" "}
+            <a href="/lacrosse/terms.html">Terms</a>. Read the{" "}
+            <a href="/lacrosse/privacy.html">Privacy notice</a>, including
+            browser storage and optional AI processing.
+          </p>
           <div className="social-signin">
             <button
               className="secondary"
@@ -236,6 +243,17 @@ function AccountModal({
               void authenticate(e.currentTarget);
             }}
           >
+            <div hidden aria-hidden="true">
+              <label>
+                Leave empty
+                <input
+                  name="website"
+                  type="text"
+                  autoComplete="off"
+                  tabIndex={-1}
+                />
+              </label>
+            </div>
             <label>
               Email
               <input
@@ -336,6 +354,14 @@ function AccountModal({
               >
                 Subscribe for $29.99/month
               </button>
+              <p className="hint">
+                Renews monthly until canceled in the billing portal. Review{" "}
+                <a href="/lacrosse/terms.html">Terms</a> and{" "}
+                <a href="/lacrosse/refunds.html">
+                  cancellation and refund information
+                </a>{" "}
+                before checkout.
+              </p>
               {!account.billingReady && (
                 <p className="hint billing-note">
                   Subscriptions are coming soon. No payment is collected yet.

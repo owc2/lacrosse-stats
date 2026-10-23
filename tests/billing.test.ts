@@ -79,7 +79,7 @@ describe("subscription billing", () => {
     const configured: Record<string, string> = {
       ui_mode: "hosted_page",
       billing_address_collection: "auto",
-      "phone_number_collection[enabled]": "true",
+      "phone_number_collection[enabled]": "false",
       "automatic_tax[enabled]": "false",
       allow_promotion_codes: "false",
       payment_method_collection: "always",

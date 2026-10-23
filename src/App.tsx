@@ -577,6 +577,13 @@ export default function App() {
         )}
       </main>
       <footer className="footer">
+        <nav aria-label="Legal" className="legal-links">
+          <a href="/lacrosse/privacy.html">Privacy</a>
+          <a href="/lacrosse/terms.html">Terms</a>
+          <a href="/lacrosse/cookies.html">Cookies &amp; storage</a>
+          <a href="/lacrosse/refunds.html">Cancellations &amp; refunds</a>
+          <a href="https://avenyx.xyz/#contact">Contact</a>
+        </nav>
         <span>
           AVENYX <span className="dot">/</span> LACROSSE STATS
         </span>

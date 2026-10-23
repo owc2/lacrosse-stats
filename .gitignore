@@ -15,3 +15,7 @@ server/build-meta.ts
 public/version.json
 
 wrangler.test.json
+
+.dev.vars*
+!.dev.vars.example
+__pycache__/
