@@ -25,7 +25,7 @@ for path in ROOT.rglob('*'):
     if path.name.startswith(('.env', '.dev.vars')) and path.name not in {'.env.example', '.dev.vars.example'}:
         errors.append(f'{rel}: local secret file must not be committed')
 if '--history' in sys.argv:
-    result = subprocess.run(['git', 'log', '--all', '-p', '--format='], cwd=ROOT, capture_output=True, text=True)
+    result = subprocess.run(['git', 'log', '--all', '-p', '--format='], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
     if result.returncode:
         errors.append('Cannot scan Git history')
     elif secret.search(result.stdout):
