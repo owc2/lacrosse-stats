@@ -4,6 +4,7 @@ import {
   playerSchema,
   gameSchema,
   eventSchema,
+  needsLocation,
 } from "../src/model";
 export const dataSchema = z
   .object({
@@ -34,6 +35,7 @@ export const dataSchema = z
           opp = e.opponent_player_id ? players.get(e.opponent_player_id) : null;
         return (
           !g ||
+          (g.kind === "practice" && !needsLocation(e.type)) ||
           !p ||
           p.opponent ||
           p.team_id !== g.team_id ||

@@ -206,8 +206,14 @@ export async function importSpreadsheet(bytes: ArrayBuffer): Promise<Data> {
         row.video_time === "" || row.video_time == null
           ? null
           : number(row.video_time),
-      field_x: number(row.field_x, NaN),
-      field_y: number(row.field_y, NaN),
+      field_x:
+        row.field_x === "" || row.field_x == null
+          ? null
+          : number(row.field_x, NaN),
+      field_y:
+        row.field_y === "" || row.field_y == null
+          ? null
+          : number(row.field_y, NaN),
       goal_x:
         row.goal_x === "" || row.goal_x == null
           ? null

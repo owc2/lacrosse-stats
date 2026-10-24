@@ -1,6 +1,8 @@
 import type * as SheetJS from "xlsx";
 import {
   aggregate,
+  gameEventTypes,
+  eventLabel,
   sessionKind,
   type Data,
   type Play,
@@ -48,6 +50,14 @@ export function exportRows(
       ...g,
       Team: data.teams.find((t) => t.id === g.team_id)?.name ?? "",
       Events: es.length,
+      ...(session === "game"
+        ? Object.fromEntries(
+            gameEventTypes.map((type) => [
+              eventLabel(type),
+              es.filter((e) => e.type === type).length,
+            ]),
+          )
+        : {}),
       Shots: es.filter((e) => e.type === "shot" && e.side === "offense").length,
       Goals: es.filter((e) => e.result === "goal" && e.side === "offense")
         .length,
@@ -57,7 +67,7 @@ export function exportRows(
     };
   });
   return {
-    Players: aggregate(players, events).map((row, i) => ({
+    Players: aggregate(players, events, session === "game").map((row, i) => ({
       ...row,
       id: players[i].id,
       team_id: players[i].team_id,

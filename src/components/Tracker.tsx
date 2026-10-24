@@ -16,6 +16,9 @@ import { store, useData } from "../store";
 import {
   uid,
   label,
+  eventLabel,
+  needsLocation,
+  gameEventTypes,
   shotTypes,
   results,
   situations,
@@ -38,6 +41,7 @@ export function Tracker({ gameId }: { gameId: string }) {
     [playerSearch, setPlayerSearch] = useState(""),
     [side, setSide] = useState<Play["side"]>("offense"),
     [type, setType] = useState<Play["type"]>("shot"),
+    [result, setResult] = useState<Play["result"]>(null),
     [field, setField] = useState<Point | null>(null),
     [goal, setGoal] = useState<Point | null>(null),
     [shotType, setShotType] =
@@ -76,12 +80,18 @@ export function Tracker({ gameId }: { gameId: string }) {
     noticeTimer.current = setTimeout(() => setNotice(""), 4000);
   }
   function reset() {
+    setResult(null);
     setField(null);
     setGoal(null);
     videoTime.current = null;
   }
-  function save(result: Play["result"], at: Point | null = field) {
-    if (!at || !player) return;
+  const locationRequired = needsLocation(type);
+  const ready =
+    !!player &&
+    (!locationRequired || !!field) &&
+    (type !== "shot" || (!!goal && !!result));
+  function save() {
+    if (!ready) return;
     if (!/^\d{1,3}:[0-5]\d$/.test(clock)) {
       say("Use a clock like 12:30.");
       return;
@@ -97,13 +107,13 @@ export function Tracker({ gameId }: { gameId: string }) {
       type,
       period,
       clock,
-      video_time: videoTime.current,
-      field_x: at.x,
-      field_y: at.y,
+      video_time: videoTime.current ?? video.current?.currentTime ?? null,
+      field_x: locationRequired ? field!.x : null,
+      field_y: locationRequired ? field!.y : null,
       goal_x: type === "shot" ? (goal?.x ?? null) : null,
       goal_y: type === "shot" ? (goal?.y ?? null) : null,
       shot_type: type === "shot" ? shotType : null,
-      result,
+      result: type === "shot" ? result : null,
       situation,
       beat_defender: type === "dodge" ? beat : null,
       notes: "",
@@ -112,7 +122,7 @@ export function Tracker({ gameId }: { gameId: string }) {
     try {
       store.update((d) => ({ ...d, events: [...d.events, e] }));
       reset();
-      say(`${label(type)} saved for #${selected?.number}`);
+      say(`${eventLabel(type)} saved for #${selected?.number}`);
     } catch {
       say("Storage is full. Export your data before continuing.");
     }
@@ -120,7 +130,6 @@ export function Tracker({ gameId }: { gameId: string }) {
   function chooseField(p: Point) {
     videoTime.current = video.current?.currentTime ?? null;
     setField(p);
-    if (type !== "shot") save(null, p);
   }
   function undo() {
     const last = events.at(-1);
@@ -296,8 +305,8 @@ export function Tracker({ gameId }: { gameId: string }) {
                   <span>
                     <strong>
                       #{data.players.find((p) => p.id === e.player_id)?.number}{" "}
-                      · {label(e.type)}
-                      {e.side === "defense"
+                      · {eventLabel(e.type)}
+                      {e.side === "defense" && needsLocation(e.type)
                         ? e.type === "shot"
                           ? " against"
                           : " defended"
@@ -312,7 +321,7 @@ export function Tracker({ gameId }: { gameId: string }) {
                 </button>
                 <button
                   className="icon-button"
-                  aria-label={`Edit ${e.type} event`}
+                  aria-label={`Edit ${eventLabel(e.type).toLowerCase()} event`}
                   onClick={() => setEditing(e)}
                 >
                   <Pencil size={14} />
@@ -452,14 +461,55 @@ export function Tracker({ gameId }: { gameId: string }) {
                 </button>
               ))}
             </div>
-            <div className="step-title">
-              <span className="step-number">1</span>
-              <h3>
-                {field ? "Field location selected" : "Where did it happen?"}
-              </h3>
-              <span className="hint">Tap the field</span>
-            </div>
-            <Diagram onPick={chooseField} point={field} />
+            {!practice && (
+              <div className="game-stat-options">
+                <h3>
+                  Game stats <span className="hint">· no location needed</span>
+                </h3>
+                <div className="chips">
+                  {gameEventTypes.map((t) => (
+                    <button
+                      key={t}
+                      aria-pressed={type === t}
+                      className={type === t ? "chosen" : ""}
+                      onClick={() => {
+                        setType(t);
+                        reset();
+                        videoTime.current = video.current?.currentTime ?? null;
+                      }}
+                    >
+                      {eventLabel(t)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {locationRequired ? (
+              <>
+                <div className="step-title">
+                  <span className="step-number">1</span>
+                  <h3>
+                    {field ? "Field location selected" : "Where did it happen?"}
+                  </h3>
+                  <span className="hint">Tap the field</span>
+                </div>
+                <Diagram onPick={chooseField} point={field} />
+              </>
+            ) : (
+              <div className="quick-stat-summary">
+                <h3>{eventLabel(type)}</h3>
+                <p>
+                  {selected
+                    ? `#${selected.number} · ${selected.name}`
+                    : "Select a player"}{" "}
+                  · Q{period} · {clock}
+                </p>
+                <p className="hint">
+                  No field or goal location needed. Review the player and clock,
+                  then Save event.
+                </p>
+              </div>
+            )}
             {type === "shot" && (
               <div className="shot-detail">
                 <div className="goal-panel">
@@ -500,15 +550,17 @@ export function Tracker({ gameId }: { gameId: string }) {
                     </select>
                   </label>
                   <h3>
-                    Result <span className="hint">· tap to save</span>
+                    Result{" "}
+                    <span className="hint">· choose, then Save event</span>
                   </h3>
                   <div className="results">
                     {results.map((r) => (
                       <button
                         key={r}
                         disabled={!field || !goal}
-                        className={r === "goal" ? "goal-result" : ""}
-                        onClick={() => save(r)}
+                        className={result === r ? "chosen" : ""}
+                        aria-pressed={result === r}
+                        onClick={() => setResult(r)}
                       >
                         {r === "goal" && <Check size={16} />} {label(r)}
                       </button>
@@ -519,7 +571,7 @@ export function Tracker({ gameId }: { gameId: string }) {
                       ? "Select a field location to begin."
                       : !goal
                         ? "Now tap the goal to place your shot."
-                        : "Choose the result to save this event."}
+                        : "Choose a result, then press Save event."}
                   </p>
                 </div>
               </div>
@@ -539,17 +591,24 @@ export function Tracker({ gameId }: { gameId: string }) {
                   <option value="true">Yes</option>
                   <option value="false">No</option>
                 </select>
-                <span className="hint">Set before tapping the field.</span>
+                <span className="hint">Optional. Set before saving.</span>
               </label>
             )}
             <div className="tracker-footer">
               <span>
                 <span className="live-dot" />
-                Auto-save on ·{" "}
-                {type === "shot"
-                  ? "Field → goal → result"
-                  : "Tap the field to save"}
+                {ready
+                  ? "Ready to save"
+                  : "Choose the player and event details"}
               </span>
+              <button
+                className="primary save-event"
+                disabled={!ready}
+                onClick={save}
+              >
+                <Check size={18} />
+                Save event
+              </button>
               <button className="text-button" onClick={reset}>
                 Clear selection
               </button>
@@ -571,7 +630,7 @@ export function Tracker({ gameId }: { gameId: string }) {
               <video ref={video} src={videoUrl} controls playsInline />
               <p className="hint">
                 Video stays on your device. Timestamp captured when you tap the
-                field; click an event to jump back.
+                field or select a game stat; click an event to jump back.
               </p>
             </section>
           )}
@@ -620,7 +679,7 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
       }}
     >
       <div className="section-title">
-        <h2 id="event-editor-title">Edit {label(e.type).toLowerCase()}</h2>
+        <h2 id="event-editor-title">Edit {eventLabel(e.type).toLowerCase()}</h2>
         <button
           className="icon-button"
           aria-label="Close editor"
@@ -720,13 +779,21 @@ function EditEvent({ play, onClose }: { play: Play; onClose: () => void }) {
             </select>
           </label>
         )}
-        <label>
-          Field location
-          <Diagram
-            point={{ x: e.field_x, y: e.field_y }}
-            onPick={(p) => setE((x) => ({ ...x, field_x: p.x, field_y: p.y }))}
-          />
-        </label>
+        {needsLocation(e.type) && (
+          <label>
+            Field location
+            <Diagram
+              point={
+                e.field_x !== null && e.field_y !== null
+                  ? { x: e.field_x, y: e.field_y }
+                  : null
+              }
+              onPick={(p) =>
+                setE((x) => ({ ...x, field_x: p.x, field_y: p.y }))
+              }
+            />
+          </label>
+        )}
         {e.type === "shot" && (
           <>
             <div className="edit-goal">

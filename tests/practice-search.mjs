@@ -128,6 +128,7 @@ await page
   .getByRole("button", { name: /^Goal location/ })
   .click({ position: { x: 60, y: 50 } });
 await page.getByRole("button", { name: "Goal", exact: true }).click();
+await page.getByRole("button", { name: "Save event", exact: true }).click();
 assert.equal(
   await page.evaluate(
     () =>

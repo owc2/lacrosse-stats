@@ -1,3 +1,4 @@
+import { gameEventTypes, eventLabel } from "./model";
 import { type Data, type Play, shotTypes, results, situations } from "./model";
 export interface Fact {
   id: string;
@@ -96,6 +97,37 @@ export function buildAnalysis(data: Data, gameId: string): Analysis {
     offense.filter((e) => e.result === "goal" && e.type === "shot"),
   );
   const initialIds = [summary, context];
+  const gameStatsText = (es: Play[]) =>
+    gameEventTypes
+      .map(
+        (type) =>
+          `${eventLabel(type)}: ${es.filter((e) => e.type === type).length}`,
+      )
+      .join("; ");
+  if (game.kind !== "practice") {
+    const id = add(
+      "Recorded game stats",
+      gameStatsText(events) +
+        ". These are manually tagged counts; assists, faceoffs and clears are not inferred from shots or turnovers.",
+      [
+        "ground ball",
+        "ground balls",
+        "turnover",
+        "turnovers",
+        "assist",
+        "assists",
+        "faceoff",
+        "faceoffs",
+        "clear",
+        "clears",
+        "penalty",
+        "penalties",
+        "team",
+      ],
+      events,
+    );
+    initialIds.push(id);
+  }
   for (const player of data.players.filter(
     (p) => !p.opponent && events.some((e) => e.player_id === p.id),
   )) {
@@ -113,6 +145,29 @@ export function buildAnalysis(data: Data, gameId: string): Analysis {
       player.id,
     );
     if (initialIds.length < 8) initialIds.push(id);
+    if (game.kind !== "practice")
+      add(
+        `${player.name} · recorded game stats`,
+        gameStatsText(es),
+        [
+          player.name,
+          "player",
+          "ground ball",
+          "ground balls",
+          "turnover",
+          "turnovers",
+          "assist",
+          "assists",
+          "faceoff",
+          "faceoffs",
+          "clear",
+          "clears",
+          "penalty",
+          "penalties",
+        ],
+        es,
+        player.id,
+      );
     const shots = off.filter((e) => e.type === "shot");
     for (const type of shotTypes) {
       const subset = shots.filter((e) => e.shot_type === type);
@@ -126,11 +181,12 @@ export function buildAnalysis(data: Data, gameId: string): Analysis {
         );
     }
     if (shots.length) {
-      const meanX = shots.reduce((s, e) => s + e.field_x, 0) / shots.length,
-        meanY = shots.reduce((s, e) => s + e.field_y, 0) / shots.length;
+      const meanX =
+          shots.reduce((s, e) => s + (e.field_x ?? 0), 0) / shots.length,
+        meanY = shots.reduce((s, e) => s + (e.field_y ?? 0), 0) / shots.length;
       add(
         `${player.name} · shot locations`,
-        `${shots.length} recorded shot locations. Mean normalized field coordinates: x=${meanX.toFixed(3)}, y=${meanY.toFixed(3)} (left to right, top to bottom; 0–1). Left/middle/right field thirds: ${[0, 1, 2].map((i) => shots.filter((e) => Math.min(2, Math.floor(e.field_x * 3)) === i).length).join(" / ")}. These coordinates do not measure shot quality or physical distance to goal.`,
+        `${shots.length} recorded shot locations. Mean normalized field coordinates: x=${meanX.toFixed(3)}, y=${meanY.toFixed(3)} (left to right, top to bottom; 0–1). Left/middle/right field thirds: ${[0, 1, 2].map((i) => shots.filter((e) => Math.min(2, Math.floor((e.field_x ?? 0) * 3)) === i).length).join(" / ")}. These coordinates do not measure shot quality or physical distance to goal.`,
         ["player", "location", "field", "average", "position"],
         shots,
         player.id,

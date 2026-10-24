@@ -49,8 +49,8 @@ In game and practice Setup, **Account roster** lists the signed-in account’s s
 
 Create a team and roster, then enter the opponent, game date, location, and optional opponent jerseys. Select your player (your defender on defense), period, and clock.
 
-- Shot: choose field location, goal placement, shot type, and result. Tapping the result saves; type/situation remain selected to reduce repeat taps.
-- Dodge/pick: tap the field to save. Set optional beat-defender outcome before a dodge tap.
+- Shot: choose field location, goal placement, shot type, and result. Selecting a result keeps a draft; press Save event to record it. Type/situation remain selected to reduce repeat taps.
+- Dodge/pick: tap the field, set the optional beat-defender outcome, then press Save event.
 - Shortcuts: S shot, D dodge, P pick, U undo, Escape clear. On field/goal diagrams, arrows move the keyboard cursor and Enter/Space selects.
 - Load a local video to record its current time when tapping the field; click a timeline event to seek. Video is never uploaded.
 - Insights: game/player/type/result filters, offense/defense totals, field/heat maps, goal placement, player stats.
@@ -100,7 +100,7 @@ Signed-in data saves locally first and retries account sync when online. An auth
 
 Signed-in recordings belong to the authenticated account and load on other devices. Use one active editing device per account: snapshot sync is last-write-wins, not multi-user conflict resolution. Signing out hides that account's library. Guest recordings use tab-scoped sessionStorage, are never synced to D1, and disappear when the tab closes. Signing in transfers the current guest recordings into the account library. Email verification/password-reset delivery and provider account linking remain future work.
 
-Snapshot bounds are 8 MB, 100 teams, 3,000 players, 500 games, 20,000 events. Field coordinates are normalized 0–1 with attack to the right; goal placement is viewed by the shooter. Shots on goal = goals + saves. Defense is separate from offensive production. The Playbook documents all conventions.
+Snapshot bounds are 8 MB, 100 teams, 3,000 players, 500 games, 20,000 events. Shots/dodges/picks require field coordinates; game-only stats store null coordinates. Field coordinates are normalized 0–1 with attack to the right; goal placement is viewed by the shooter. Shots on goal = goals + saves. Defense is separate from offensive production. The Playbook documents all conventions.
 
 Recommended next: email verification/password reset, team sharing and roles, incremental conflict-aware sync, Hudl/Veo video integrations, and coaching/webhook automation.
 
@@ -153,3 +153,5 @@ Screen navigation slides left/right in about 180 ms, with Back/Forward direction
 Privacy policy: `/lacrosse/privacy/` is available without signing in, linked from the footer and sign-in form. It describes implemented storage and provider behavior, including practice exports. No contact email is published on the policy.
 
 Practice downloads: use **Download** beside a recording in My games, or **Practice stats & downloads** in the tracker. The selected recording opens in the dashboard with Excel and CSV controls. Practices use the same authenticated export endpoint and one-free-recording entitlement as games; Pro enables multiple recordings and full-season/all-practice downloads. The workbook retains Players, Events, and Games sheet names for import compatibility, with practice rows marked `kind: practice`. `node tests/practice-download-ui.mjs` verifies this flow against `TEST_FRONT` (the live app by default).
+
+Game-only counters: ground balls, turnovers, caused turnovers, assists, faceoffs won/lost, clears successful/failed, and penalties (counts only). These do not require field or goal locations and are excluded from practice by server validation. They are manually tagged and are not inferred from other events. Player and game export summaries and recorded-data analysis include them. Apply D1 migration `0005_game_stats.sql` before deploying the new tracker; it preserves existing event columns, rows, and indexes while extending event types and allowing absent locations.

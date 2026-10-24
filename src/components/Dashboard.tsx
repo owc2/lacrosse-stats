@@ -84,7 +84,7 @@ export function Dashboard({
       (!game || data.games.find((g) => g.id === game)?.team_id === p.team_id) &&
       (!player || p.id === player),
   );
-  const stats = aggregate(roster, scoped);
+  const stats = aggregate(roster, scoped, !practice);
   return (
     <>
       <div className="page-heading">
@@ -321,6 +321,19 @@ export function Dashboard({
                 )}
                 <th>Dodges</th>
                 <th>Picks</th>
+                {!practice && (
+                  <>
+                    <th>GB</th>
+                    <th>TO</th>
+                    <th>CT</th>
+                    <th>Assists</th>
+                    <th>FO won</th>
+                    <th>FO lost</th>
+                    <th>Clears ✓</th>
+                    <th>Clears ✕</th>
+                    <th>Penalties</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -347,6 +360,19 @@ export function Dashboard({
                     {side === "offense" ? r.Dodges : r["Dodges defended"]}
                   </td>
                   <td>{side === "offense" ? r.Picks : r["Picks defended"]}</td>
+                  {!practice && (
+                    <>
+                      <td>{r["Ground balls"]}</td>
+                      <td>{r.Turnovers}</td>
+                      <td>{r["Caused turnovers"]}</td>
+                      <td>{r.Assists}</td>
+                      <td>{r["Faceoffs won"]}</td>
+                      <td>{r["Faceoffs lost"]}</td>
+                      <td>{r["Clears successful"]}</td>
+                      <td>{r["Clears failed"]}</td>
+                      <td>{r.Penalties}</td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -359,8 +385,9 @@ export function Dashboard({
           )}
         </div>
         <p className="hint">
-          OH overhand · SA sidearm · UH underhand · Run on the run. Shots on
-          goal = goals + saves.
+          GB ground balls · TO turnovers · CT caused turnovers · FO faceoffs. OH
+          overhand · SA sidearm · UH underhand · Run on the run. Shots on goal =
+          goals + saves.
         </p>
       </section>
       {

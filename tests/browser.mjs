@@ -25,14 +25,16 @@ await page
   .getByRole("button", { name: /^Goal location/ })
   .click({ position: { x: 80, y: 60 } });
 await page.getByRole("button", { name: "Goal", exact: true }).click();
+await page.getByRole("button", { name: "Save event", exact: true }).click();
 if ((await page.locator(".event-row").count()) !== initial + 1)
-  throw Error("Shot did not auto-save");
+  throw Error("Shot was not saved");
 await page.keyboard.press("d");
 await page
   .getByRole("button", { name: /^Field location/ })
   .click({ position: { x: 250, y: 170 } });
+await page.getByRole("button", { name: "Save event", exact: true }).click();
 if ((await page.locator(".event-row").count()) !== initial + 2)
-  throw Error("Dodge did not auto-save");
+  throw Error("Dodge was not saved");
 await page.getByRole("button", { name: /Undo last event/ }).click();
 if ((await page.locator(".event-row").count()) !== initial + 1)
   throw Error("Undo failed");

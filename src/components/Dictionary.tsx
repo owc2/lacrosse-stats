@@ -1,6 +1,34 @@
 export function Dictionary() {
   const terms = [
     [
+      "Saving events",
+      "Choose the player and event details, then press Save event. Selecting a result or tapping a location does not save. Clear selection discards the draft; Undo removes the last saved event.",
+    ],
+    [
+      "Ground ball",
+      "A player gains possession of a loose ball on the ground. Credit the player who gains possession, once per recovery; no shot or field location is required.",
+    ],
+    [
+      "Turnover / caused turnover",
+      "Turnover: your player loses possession to the other team. Caused turnover: your defender directly causes the opponent to lose possession. Credit these separately; one does not automatically create the other.",
+    ],
+    [
+      "Assist",
+      "A pass directly contributing to a teammate’s awarded goal, credited to the passer. Record manually; a goal does not automatically create an assist.",
+    ],
+    [
+      "Faceoff won / lost",
+      "Record one outcome per faceoff for your faceoff player, based on which team gains possession. Ground balls are tagged separately. Faceoff percentage is wins divided by wins plus losses.",
+    ],
+    [
+      "Clear successful / failed",
+      "Record one outcome per clear attempt, credited to the responsible player you select. Successful: your team carries or passes the ball into its offensive half and retains possession. Failed: possession is lost before completing the clear. Do not duplicate one attempt across several players.",
+    ],
+    [
+      "Penalty",
+      "An assessed penalty credited to the penalized player. This counter tracks penalty occurrences, not penalty minutes or serving time. Game stats are available only in game tracking, not practice.",
+    ],
+    [
       "Shot",
       "An intentional attempt to score, including goals, goalkeeper saves, misses, blocks, and posts. Record one event per attempt.",
     ],
@@ -47,7 +75,7 @@ export function Dictionary() {
     ],
     [
       "Coordinates & time",
-      "Field and goal coordinates are normalized from 0 to 1, left to right (x) and top to bottom (y). Attack goes toward the right-hand goal on this diagram; normalize ends when teams switch. Goal placement is viewed by the shooter. For misses and posts, tag the closest point on the goal face and use the result to describe the outcome. Period and game clock are set manually. Video time is captured when the field location is tapped.",
+      "Field and goal coordinates are normalized from 0 to 1, left to right (x) and top to bottom (y). Attack goes toward the right-hand goal on this diagram; normalize ends when teams switch. Goal placement is viewed by the shooter. For misses and posts, tag the closest point on the goal face and use the result to describe the outcome. Period and game clock are set manually. Video time is captured when the field location is tapped or a game stat is selected; if no video time has been selected, it is captured on Save.",
     ],
     [
       "Shooting percentage",
