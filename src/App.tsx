@@ -498,8 +498,12 @@ export default function App() {
                 onRosters={() => go("my-teams")}
               />
             )}
-            {view === "practice-insights" && <Dashboard key={route.id} kind="practice" initialId={route.id} />}
-            {view === "dashboard" && <Dashboard key={route.id} initialId={route.id} />}
+            {view === "practice-insights" && (
+              <Dashboard key={route.id} kind="practice" initialId={route.id} />
+            )}
+            {view === "dashboard" && (
+              <Dashboard key={route.id} initialId={route.id} />
+            )}
             {view === "dictionary" && <Dictionary />}
             {(
               ["my-games", "my-teams", "subscriptions", "analysis"] as View[]
@@ -517,7 +521,18 @@ export default function App() {
                 </section>
               )}
             {account.user && view === "my-games" && (
-              <MyGames onAnalyze={analyze} onTrack={track} onDownload={(id) => go(data.games.find((g) => g.id === id)?.kind === "practice" ? "practice-insights" : "dashboard", id)} />
+              <MyGames
+                onAnalyze={analyze}
+                onTrack={track}
+                onDownload={(id) =>
+                  go(
+                    data.games.find((g) => g.id === id)?.kind === "practice"
+                      ? "practice-insights"
+                      : "dashboard",
+                    id,
+                  )
+                }
+              />
             )}
             {account.user && view === "my-teams" && <MyTeams />}
             {account.user && view === "subscriptions" && <Subscriptions />}

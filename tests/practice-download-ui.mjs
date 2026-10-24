@@ -1,4 +1,5 @@
 import { chromium } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import * as XLSX from "xlsx";
 import assert from "node:assert/strict";
 const base = process.env.TEST_FRONT ?? "https://avenyx.xyz/lacrosse/",
@@ -92,7 +93,7 @@ try {
   ]);
   assert.equal(download.suggestedFilename(), "lacrosse-practice.xlsx");
   const path = await download.path();
-  const wb = XLSX.readFile(path);
+  const wb = XLSX.read(readFileSync(path), { type: "buffer" });
   assert.deepEqual(wb.SheetNames, ["Players", "Events", "Games"]);
   const rows = XLSX.utils.sheet_to_json(wb.Sheets.Games);
   assert.equal(rows.length, 1);
