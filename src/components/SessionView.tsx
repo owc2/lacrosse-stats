@@ -41,7 +41,7 @@ export function SessionView({
           </select>
         </label>
         <button className="text-button" onClick={onInsights}>
-          {practice ? "View practice insights" : "View insights"}
+          {practice ? "Practice stats & downloads" : "Stats & downloads"}
           <ArrowRight size={16} />
         </button>
       </div>

@@ -26,6 +26,8 @@ const detailViews = new Set<View>([
   "tracker",
   "games",
   "practice",
+  "practice-insights",
+  "dashboard",
 ]);
 export function parseRoute(hash: string): Route {
   const [name, id = ""] = hash.replace(/^#/, "").split(":");

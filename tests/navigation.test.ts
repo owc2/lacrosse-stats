@@ -8,7 +8,14 @@ describe("app routes", () => {
     expect(parseRoute("#tracker")).toEqual({ view: "tracker", id: "" });
   });
   it("preserves recording and roster identity in deep links", () => {
-    for (const view of ["analysis", "games", "practice", "setup"] as const)
+    for (const view of [
+      "analysis",
+      "games",
+      "practice",
+      "setup",
+      "dashboard",
+      "practice-insights",
+    ] as const)
       expect(parseRoute(routeHash({ view, id }))).toEqual({ view, id });
   });
   it("rejects malformed detail identifiers and unknown screens", () => {

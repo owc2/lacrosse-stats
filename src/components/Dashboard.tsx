@@ -14,7 +14,13 @@ import {
 } from "../model";
 import { Diagram } from "./Diagram";
 import { downloadExport } from "../export";
-export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
+export function Dashboard({
+  kind = "game",
+  initialId = "",
+}: {
+  kind?: SessionKind;
+  initialId?: string;
+}) {
   const allData = useData();
   const sessions = allData.games.filter((g) => sessionKind(g) === kind),
     ids = new Set(sessions.map((g) => g.id));
@@ -38,9 +44,9 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
       await sync();
       if (store.status() !== "Saved to your account")
         throw Error(
-          "Connect to the internet and sync this game before downloading.",
+          "Connect to the internet and sync this recording before downloading.",
         );
-      await downloadExport(game, format, store.workspace(), csv);
+      await downloadExport(game, format, store.workspace(), csv, kind);
       await refreshAccount();
     } catch (e) {
       const err = e as Error & { code?: string };
@@ -52,7 +58,7 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
     }
   }
 
-  const [game, setGame] = useState(""),
+  const [game, setGame] = useState(initialId),
     [player, setPlayer] = useState(""),
     [shotType, setShotType] = useState(""),
     [result, setResult] = useState(""),
@@ -89,9 +95,9 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
               ? "Every rep tells a story."
               : "Every play tells a story."}
           </h1>
-          <p>Find the patterns. Make the next game better.</p>
+          <p>Review your recorded stats and download a spreadsheet.</p>
         </div>
-        {!practice && (
+        {
           <>
             <button
               className="primary"
@@ -99,12 +105,12 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
               disabled={!data.games.length || downloading}
             >
               <Download size={18} />
-              Export spreadsheet
+              {downloading ? "Preparing…" : "Download spreadsheet"}
             </button>{" "}
           </>
-        )}
+        }
       </div>
-      {!practice && (
+      {
         <>
           <section className="export-membership">
             <span>
@@ -112,9 +118,9 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
                 ? "Pro · Unlimited downloads"
                 : account.user
                   ? account.freeGame
-                    ? "Free game used · $29.99/month for unlimited downloads"
-                    : "Your first game download is free"
-                  : "Sign in to download one game free"}
+                    ? "Free recording used · Pro for unlimited downloads"
+                    : "Your first recording download is free"
+                  : "Sign in to download one recording free"}
             </span>
             <button
               className="text-button"
@@ -132,7 +138,7 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
             {downloadError}
           </p>
         </>
-      )}
+      }
       <section className="card filter-bar">
         <label>
           {practice ? "Practice" : "Game"}
@@ -357,15 +363,25 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
           goal = goals + saves.
         </p>
       </section>
-      {!practice && (
+      {
         <>
           <section className="card export-card">
             <div>
               <h2>Your data. Ready to go.</h2>
-              <p>Spreadsheet includes Players, Events, and Games sheets.</p>
+              <p>
+                Spreadsheet includes Players, Events, and Games sheets. Practice
+                recordings are labeled as practice.
+              </p>
               <span className="hint">
-                Export scope: {game ? "selected game" : "full season"}. Player,
-                map, and side filters affect this dashboard only.
+                Download scope:{" "}
+                {game
+                  ? practice
+                    ? "selected practice"
+                    : "selected game"
+                  : practice
+                    ? "all practices"
+                    : "full season"}
+                . Player, map, and side filters affect this dashboard only.
               </span>
             </div>
             <div className="export-actions">
@@ -375,7 +391,7 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
                 disabled={!data.games.length || downloading}
               >
                 <Download size={17} />
-                Download .xlsx
+                {downloading ? "Preparing…" : "Download Excel (.xlsx)"}
               </button>
               <label className="sr-only" htmlFor="csv-kind">
                 CSV sheet
@@ -394,12 +410,12 @@ export function Dashboard({ kind = "game" }: { kind?: SessionKind }) {
                 onClick={() => void download("csv")}
                 disabled={!data.games.length || downloading}
               >
-                CSV
+                Download CSV
               </button>
             </div>
           </section>{" "}
         </>
-      )}
+      }
     </>
   );
 }

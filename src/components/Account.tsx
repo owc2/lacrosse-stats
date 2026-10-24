@@ -286,6 +286,7 @@ function AccountModal({
               {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
             </button>
           </form>
+
           <button
             className="text-button"
             disabled={busy}
@@ -319,7 +320,9 @@ function AccountModal({
             <strong>
               $29.99<small>/ month</small>
             </strong>
-            <p>Unlimited game and full-season spreadsheet downloads.</p>
+            <p>
+              Unlimited game, practice, and full-season spreadsheet downloads.
+            </p>
             <ul>
               <li>
                 <Check size={16} />
@@ -338,8 +341,8 @@ function AccountModal({
           {!account.subscribed && (
             <p className="hint">
               {account.freeGame
-                ? "Your free game has been used. You can still download that same game again."
-                : "Your first game download is free. Choose a single game in Insights."}
+                ? "Your free recording has been used. You can still download that recording again."
+                : "Your first recording download is free. Choose a game or practice in Stats & downloads."}
             </p>
           )}
           {account.subscribed ? (
@@ -422,16 +425,16 @@ export function Subscriptions() {
             $29.99<small>/ month</small>
           </strong>
           <p>
-            Unlimited game and full-season spreadsheet downloads. Tracking is
-            free.
+            Unlimited game, practice, and full-season spreadsheet downloads.
+            Tracking is free.
           </p>
         </div>
         <p>
           {account.subscribed
             ? "Your Pro subscription is active."
             : account.freeGame
-              ? "Your free game download has been used. You can download that game again."
-              : "Your first game download is free."}
+              ? "Your free recording download has been used. You can download that recording again."
+              : "Your first recording download is free."}
         </p>
         <button
           className="primary"

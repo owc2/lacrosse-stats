@@ -10,9 +10,11 @@ import { sessionKind, type Data } from "../model";
 export function MyGames({
   onAnalyze,
   onTrack,
+  onDownload,
 }: {
   onAnalyze: (id: string) => void;
   onTrack: (id: string) => void;
+  onDownload: (id: string) => void;
 }) {
   const data = useData();
   const [pending, setPending] = useState<Data | null>(null),
@@ -134,6 +136,13 @@ export function MyGames({
                   {es.length} events · {shots.length} shots · {goals} goals
                 </span>
                 <ArrowRight size={18} />
+              </button>
+              <button
+                className="text-button"
+                onClick={() => onDownload(g.id)}
+                aria-label={`Download ${g.opponent}`}
+              >
+                Download
               </button>
               <button
                 className="text-button recording-track"

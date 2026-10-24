@@ -1,8 +1,18 @@
 import type * as SheetJS from "xlsx";
-import { aggregate, sessionKind, type Data, type Play } from "./model";
-export function exportRows(data: Data, gameId: string) {
+import {
+  aggregate,
+  sessionKind,
+  type Data,
+  type Play,
+  type SessionKind,
+} from "./model";
+export function exportRows(
+  data: Data,
+  gameId: string,
+  session: SessionKind = "game",
+) {
   const games = data.games.filter(
-      (g) => sessionKind(g) === "game" && (!gameId || g.id === gameId),
+      (g) => sessionKind(g) === session && (!gameId || g.id === gameId),
     ),
     ids = new Set(games.map((g) => g.id)),
     events = data.events.filter((e) => ids.has(e.game_id));
@@ -107,6 +117,7 @@ export async function downloadExport(
   format: "xlsx" | "csv",
   workspace: string,
   kind: "Players" | "Events" | "Games" = "Players",
+  session: SessionKind = "game",
 ) {
   const res = await fetch("/lacrosse/api/export", {
     method: "POST",
@@ -114,7 +125,7 @@ export async function downloadExport(
       "Content-Type": "application/json",
       "X-Workspace-Key": workspace,
     },
-    body: JSON.stringify({ gameId, format, sheet: kind }),
+    body: JSON.stringify({ gameId, format, sheet: kind, kind: session }),
   });
   if (!res.ok) {
     const body = (await res.json()) as { error?: string; code?: string };

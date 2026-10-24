@@ -149,3 +149,7 @@ Clicking a team row in **My teams** opens an in-page modal roster editor. It sha
 ### Interface motion
 
 Screen navigation slides left/right in about 180 ms, with Back/Forward direction based on the current history entry. Native View Transitions animate only the main content; browsers without that API use a lightweight incoming-content animation. Fast repeated navigation skips older animations and keeps the latest destination. Dialogs fade/scale open (180 ms) and remain mounted through a short close animation (130 ms), including nested unsaved-roster prompts. The account dropdown also eases open/closed. OS **Reduce Motion** disables these effects. No animation library is required.
+
+Privacy policy: `/lacrosse/privacy/` is available without signing in, linked from the footer and sign-in form. It describes implemented storage and provider behavior, including practice exports. No contact email is published on the policy.
+
+Practice downloads: use **Download** beside a recording in My games, or **Practice stats & downloads** in the tracker. The selected recording opens in the dashboard with Excel and CSV controls. Practices use the same authenticated export endpoint and one-free-recording entitlement as games; Pro enables multiple recordings and full-season/all-practice downloads. The workbook retains Players, Events, and Games sheet names for import compatibility, with practice rows marked `kind: practice`. `node tests/practice-download-ui.mjs` verifies this flow against `TEST_FRONT` (the live app by default).

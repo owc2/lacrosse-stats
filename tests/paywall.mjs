@@ -61,7 +61,7 @@ assert.equal(
 assert.equal(
   (await call("export", "POST", { gameId: practice, format: "xlsx" }, headers))
     .status,
-  400,
+  404,
 );
 assert.equal((await (await call("auth/me")).json()).freeGame, null);
 // Concurrent first-game requests can only award one of the two games.

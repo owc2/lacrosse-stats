@@ -1,3 +1,4 @@
+import { sessionKind } from "../src/model";
 import { readText } from "./body";
 import * as XLSX from "xlsx";
 import { dataSchema } from "./validation";
@@ -60,26 +61,22 @@ export async function protectedExport(
       beat_defender: e.beat_defender === null ? null : !!e.beat_defender,
     })),
   });
-  if (
-    input.gameId &&
-    data.games.some((g) => g.id === input.gameId && g.kind === "practice")
-  )
-    return respond(
-      { error: "Practice sessions are separate from game exports." },
-      400,
-    );
-  data.games = data.games.filter((g) => g.kind === "game");
+  const kind = input.kind ?? "game";
+  if (kind !== "game" && kind !== "practice")
+    return respond({ error: "Invalid recording type" }, 400);
+  data.games = data.games.filter((g) => sessionKind(g) === kind);
   const state = await account(request, env);
-  if (!data.games.length) return respond({ error: "No games to export" }, 400);
+  if (!data.games.length)
+    return respond({ error: "No recordings to export" }, 400);
   const gameId =
     input.gameId || (data.games.length === 1 ? data.games[0].id : "");
   if (gameId && !data.games.some((g) => g.id === gameId))
-    return respond({ error: "Game not found" }, 404);
+    return respond({ error: "Recording not found" }, 404);
   if (!state.subscribed && !gameId)
     return respond(
       {
         error:
-          "Choose one game for your free download, or subscribe to export a full season.",
+          "Choose one recording for your free download, or subscribe to download all recordings.",
         code: "SUBSCRIPTION_REQUIRED",
       },
       402,
@@ -93,14 +90,14 @@ export async function protectedExport(
     return respond(
       {
         error:
-          "Your free game has been used. Subscribe for $29.99/month to download more games.",
+          "Your free recording has been used. Subscribe for $29.99/month to download more games and practices.",
         code: "SUBSCRIPTION_REQUIRED",
       },
       402,
     );
   // Generate the file before consuming the free game. The insert below atomically
   // awards one game per user, even if different games are requested concurrently.
-  const rows = exportRows(data, gameId);
+  const rows = exportRows(data, gameId, kind);
   let file: Uint8Array | string;
   let type: string;
   let filename: string;
@@ -114,7 +111,7 @@ export async function protectedExport(
       );
     file = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    filename = `lacrosse-${gameId ? "game" : "season"}.xlsx`;
+    filename = `lacrosse-${kind === "practice" ? (gameId ? "practice" : "practices") : gameId ? "game" : "season"}.xlsx`;
   } else {
     const kind = (input.sheet ?? "Players") as keyof typeof rows;
     file =
@@ -155,7 +152,7 @@ export async function protectedExport(
       return respond(
         {
           error:
-            "Your free game has been used. Subscribe for $29.99/month to download more games.",
+            "Your free recording has been used. Subscribe for $29.99/month to download more games and practices.",
           code: "SUBSCRIPTION_REQUIRED",
         },
         402,
