@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const base = process.env.TEST_FRONT ?? "https://avenyx.xyz/lacrosse/",
   api = new URL("/lacrosse/api/", base).href;
 const browser = await chromium.launch(),
-  ctx = await browser.newContext(),
+  ctx = await browser.newContext({ viewport: { width: 820, height: 1180 } }),
   page = await ctx.newPage();
 const uid = () => crypto.randomUUID(),
   team = uid(),
@@ -68,7 +68,7 @@ try {
     .waitFor();
   assert.equal(
     await page
-      .locator("article")
+      .locator("main")
       .getByRole("link", { name: "Stripe", exact: true })
       .count(),
     1,
@@ -82,7 +82,7 @@ try {
     .getByRole("heading", { name: "Every rep tells a story.", exact: true })
     .waitFor();
   assert.equal(
-    await page.getByLabel("Practice", { exact: true }).inputValue(),
+    await page.locator(".filter-bar select").first().inputValue(),
     second,
   );
   const [download] = await Promise.all([
@@ -110,6 +110,17 @@ try {
     data: { gameId: first, format: "xlsx", kind: "game" },
   });
   assert.equal(blocked.status(), 402);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "Download spreadsheet", exact: true })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/tmp/lacrosse-practice-download-mobile.png" });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+    "Download page must fit a phone viewport",
+  );
   await page.goBack();
   await page.getByRole("heading", { name: "My games", exact: true }).waitFor();
   console.log(
